@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: yoyakbada-api
+    runtime: node
+    repo: https://github.com/6AM8NAB3/2026-Guideline
+    branch: main
+    rootDir: server
+    plan: free
+    region: oregon
+    buildCommand: npm ci
+    startCommand: npm run init && npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
