@@ -11,7 +11,7 @@ import { PDFParse } from "pdf-parse";
 import { all, get, run, transaction } from "./db.js";
 import { authenticate, JWT_SECRET } from "./authMiddleware.js";
 import { config } from "./config.js";
-import { analyzeWithGemini, SUMMARY_LENGTHS, validateContent } from "./ai/gemini.js";
+import { analyzeWithGemini, validateContent } from "./ai/gemini.js";
 import { AnalysisError } from "./ai/errors.js";
 import { createPreviewStore } from "./ai/preview-store.js";
 
@@ -42,7 +42,7 @@ app.use((req, res, next) => {
   if (!["POST", "PATCH"].includes(req.method) || req.path === "/documents/analyze-file") return next();
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) return next(badRequest("JSON 객체를 입력하세요."));
-  for (const [key, max] of Object.entries({ title: 200, source: 255, course: 100, type: 20, content: 200_000, email: 254, name: 80, password: 128 })) {
+  for (const [key, max] of Object.entries({ title: 200, source: 255, type: 20, content: 200_000, email: 254, name: 80, password: 128 })) {
     if (key in body && (typeof body[key] !== "string" || body[key].length > max)) return next(badRequest(`${key}의 자료형 또는 길이를 확인하세요.`));
   }
   if ("dday" in body && (!Number.isInteger(body.dday) || Math.abs(body.dday) > 36_500)) return next(badRequest("D-Day는 -36500~36500 사이의 정수로 입력하세요."));
@@ -75,10 +75,10 @@ async function ensureSettingsTable() {
     name TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`);
-  const migration = await get("SELECT name FROM app_migrations WHERE name = ?", ["default-summary-length-10"]);
+  const migration = await get("SELECT name FROM app_migrations WHERE name = ?", ["fixed-summary-length-10"]);
   if (!migration) {
-    await run("UPDATE settings SET summary_length = '10줄' WHERE summary_length = '3줄'");
-    await run("INSERT INTO app_migrations (name) VALUES (?)", ["default-summary-length-10"]);
+    await run("UPDATE settings SET summary_length = '10줄'");
+    await run("INSERT INTO app_migrations (name) VALUES (?)", ["fixed-summary-length-10"]);
   }
 }
 function today() {
@@ -94,10 +94,6 @@ async function ensureDeletedAtColumn() {
   const columns = await all("PRAGMA table_info(documents)");
   if (!columns.some((column) => column.name === "deleted_at")) await run("ALTER TABLE documents ADD COLUMN deleted_at TEXT");
 }
-async function ensureCourseColumn() {
-  const columns = await all("PRAGMA table_info(documents)");
-  if (!columns.some((column) => column.name === "course")) await run("ALTER TABLE documents ADD COLUMN course TEXT");
-}
 async function ensureTaskSourceExcerptColumn() {
   const columns = await all("PRAGMA table_info(tasks)");
   if (!columns.some((column) => column.name === "source_excerpt")) await run("ALTER TABLE tasks ADD COLUMN source_excerpt TEXT");
@@ -108,7 +104,7 @@ async function readSettings(userId) {
   return get("SELECT * FROM settings WHERE user_id = ?", [userId]);
 }
 function formatSettings(row) {
-  return { summaryLength: row.summary_length, notifyUrgent: row.notify_urgent === 1, theme: row.theme };
+  return { summaryLength: "10줄", notifyUrgent: row.notify_urgent === 1, theme: row.theme };
 }
 function parseKeywords(value) {
   if (!value) return [];
@@ -127,7 +123,7 @@ async function buildDocumentDetail(id, userId) {
   const summary = await get("SELECT * FROM summaries WHERE document_id = ?", [id]);
   const tasks = await all("SELECT * FROM tasks WHERE document_id = ? ORDER BY id ASC", [id]);
   return {
-    id: document.id, title: document.title, type: document.type, source: document.source, course: document.course ?? "",
+    id: document.id, title: document.title, type: document.type, source: document.source,
     content: document.content, createdAt: document.created_at,
     dday: document.dday - Math.round((Date.parse(today()) - Date.parse(document.dday_set_at || today())) / 86_400_000),
     summary: summary?.summary_text ?? "", keywords: parseKeywords(summary?.keywords), tasks: tasks.map(formatTask),
@@ -159,9 +155,7 @@ async function extractTextFromUpload(file) {
 // 분석 결과를 사용자 확인 전까지 임시 보관하고 미리보기로 반환함
 async function analyzePreview(req, document) {
   const content = validateContent(document.content);
-  const settings = await readSettings(req.user.id);
-  const summaryLength = SUMMARY_LENGTHS.includes(settings.summary_length) ? settings.summary_length : "10줄";
-  const result = await analyzeWithGemini(content, summaryLength);
+  const result = await analyzeWithGemini(content, "10줄");
   return previews.add(req.user.id, { ...document, content, ...result });
 }
 function guardAnalysis(req, res, next) {
@@ -218,11 +212,10 @@ app.post("/documents/analyze-text", authenticate, guardAnalysis, asyncHandler(as
 app.get("/settings", authenticate, asyncHandler(async (req, res) => res.json(formatSettings(await readSettings(req.user.id)))));
 app.patch("/settings", authenticate, asyncHandler(async (req, res) => {
   const current = await readSettings(req.user.id);
-  const { summaryLength, notifyUrgent, theme } = req.body;
-  if (summaryLength !== undefined && !SUMMARY_LENGTHS.includes(summaryLength)) throw badRequest("요약 길이는 1줄, 3줄, 5줄, 7줄, 10줄 중에서 선택하세요.");
+  const { notifyUrgent, theme } = req.body;
   if (theme !== undefined && !["light", "compact"].includes(theme)) throw badRequest("지원하지 않는 화면 테마입니다.");
   if (notifyUrgent !== undefined && typeof notifyUrgent !== "boolean") throw badRequest("긴급 문서 강조는 true 또는 false여야 합니다.");
-  await run("UPDATE settings SET summary_length = ?, notify_urgent = ?, theme = ? WHERE user_id = ?", [summaryLength ?? current.summary_length, notifyUrgent === undefined ? current.notify_urgent : Number(notifyUrgent), theme ?? current.theme, req.user.id]);
+  await run("UPDATE settings SET summary_length = '10줄', notify_urgent = ?, theme = ? WHERE user_id = ?", [notifyUrgent === undefined ? current.notify_urgent : Number(notifyUrgent), theme ?? current.theme, req.user.id]);
   res.json(formatSettings(await readSettings(req.user.id)));
 }));
 app.get("/documents", authenticate, asyncHandler(async (req, res) => {
@@ -259,8 +252,7 @@ app.post("/documents", authenticate, asyncHandler(async (req, res) => {
     }
     const result = preview.result;
     const id = await transaction(async ({ run: txRun }) => {
-      const course = typeof req.body.course === "string" ? cleanText(req.body.course).slice(0, 100) : "";
-      const document = await txRun(`INSERT INTO documents (user_id, title, type, source, course, content, dday, dday_set_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [req.user.id, cleanText(title ?? "") || result.title, result.type, result.source, course, result.content, parsedDday, today()]);
+      const document = await txRun(`INSERT INTO documents (user_id, title, type, source, content, dday, dday_set_at) VALUES (?, ?, ?, ?, ?, ?, ?)`, [req.user.id, cleanText(title ?? "") || result.title, result.type, result.source, result.content, parsedDday, today()]);
       const summary = typeof req.body.summary === "string" ? req.body.summary.trim() : result.summary;
       const keywords = req.body.keywords ?? result.keywords;
       const tasks = req.body.tasks ?? result.tasks;
@@ -288,11 +280,11 @@ app.patch("/documents/:id", authenticate, asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const document = await buildDocumentDetail(id, req.user.id);
   if (!document) return res.status(404).json({ message: "문서를 찾을 수 없습니다." });
-  const { title, dday, course } = req.body;
+  const { title, dday } = req.body;
   if (title !== undefined && !title.trim()) throw badRequest("제목을 입력하세요.");
   const ddayValue = dday === undefined ? null : Number(dday);
   if (ddayValue !== null && (!Number.isInteger(ddayValue) || Math.abs(ddayValue) > 36_500)) throw badRequest("D-Day는 -36500~36500 사이의 정수로 입력하세요.");
-  await run("UPDATE documents SET title = COALESCE(?, title), course = COALESCE(?, course), dday = COALESCE(?, dday), dday_set_at = CASE WHEN ? IS NULL THEN dday_set_at ELSE ? END WHERE id = ? AND user_id = ?", [title === undefined ? null : cleanText(title), course === undefined ? null : cleanText(course), ddayValue, ddayValue, today(), id, req.user.id]);
+  await run("UPDATE documents SET title = COALESCE(?, title), dday = COALESCE(?, dday), dday_set_at = CASE WHEN ? IS NULL THEN dday_set_at ELSE ? END WHERE id = ? AND user_id = ?", [title === undefined ? null : cleanText(title), ddayValue, ddayValue, today(), id, req.user.id]);
   res.json(await buildDocumentDetail(id, req.user.id));
 }));
 app.delete("/documents/:id", authenticate, asyncHandler(async (req, res) => {
@@ -373,7 +365,6 @@ app.use((error, req, res, next) => {
 export async function startServer(port = PORT) {
   await ensureDdayColumn();
   await ensureDeletedAtColumn();
-  await ensureCourseColumn();
   await ensureTaskSourceExcerptColumn();
   await ensureSettingsTable();
   return app.listen(port, () => {

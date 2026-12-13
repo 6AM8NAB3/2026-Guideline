@@ -18,9 +18,9 @@ export function AuthPage({ authMode, onAuthModeChange, name, onNameChange, email
         </div>
         {!isLogin && <><label htmlFor="name">이름</label><input id="name" value={name} onChange={(event) => onNameChange(event.target.value)} required /></>}
         <label htmlFor="email">이메일</label>
-        <input id="email" type="email" placeholder="you@example.com" value={email} onChange={(event) => onEmailChange(event.target.value)} required />
+        <input id="email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={(event) => onEmailChange(event.target.value)} required />
         <label htmlFor="password">비밀번호</label>
-        <input id="password" type="password" placeholder="비밀번호 입력" value={password} onChange={(event) => onPasswordChange(event.target.value)} minLength={!isLogin ? 8 : undefined} maxLength="128" required />
+        <input id="password" type="password" autoComplete={isLogin ? "current-password" : "new-password"} placeholder="비밀번호 입력" value={password} onChange={(event) => onPasswordChange(event.target.value)} minLength={!isLogin ? 8 : undefined} maxLength="128" required />
         <button>{isLogin ? "로그인" : "회원가입"}</button>
         {error && <p className="error">{error}</p>}
         <p className="auth-switch">
@@ -42,9 +42,6 @@ export function SettingsPage({ settings, onSettingsChange, isSaving, onSave, onR
       <p className="page-subtitle">요약바다 사용 방법을 다시 확인할 수 있습니다.</p>
       <form className="settings-guide-card settings-form" onSubmit={onSave}>
         <div className="settings-fields">
-          <label>AI 요약 길이
-            <DropdownSelect ariaLabel="AI 요약 길이" value={settings.summaryLength} options={["1줄", "3줄", "5줄", "7줄", "10줄"].map((value) => ({ value, label: value }))} onChange={(summaryLength) => update({ summaryLength })} />
-          </label>
           <label>화면 보기
             <DropdownSelect ariaLabel="화면 보기" value={settings.theme} options={[{ value: "light", label: "기본" }, { value: "compact", label: "간단히" }]} onChange={(theme) => update({ theme })} />
           </label>

@@ -15,7 +15,6 @@ const schema = [
     title TEXT NOT NULL,
     type TEXT,
     source TEXT,
-    course TEXT,
     content TEXT,
     dday INTEGER,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,

@@ -49,8 +49,8 @@ function App() {
       return null;
     }
   });
-  const [email, setEmail] = useState("student@yoyakbada.com");
-  const [password, setPassword] = useState("1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [authMode, setAuthMode] = useState("login");
   const [error, setError] = useState("");
@@ -179,7 +179,7 @@ function App() {
 
   // 검색어와 필터에 맞는 문서를 추린 뒤 선택한 기준으로 정렬함
   const filteredDocuments = documents.filter((doc) => {
-    const text = `${doc.title} ${doc.summary} ${doc.source} ${doc.course ?? ""} ${doc.content ?? ""}`;
+    const text = `${doc.title} ${doc.summary} ${doc.source} ${doc.content ?? ""}`;
     const matchesKeyword = text.toLocaleLowerCase().includes(keyword.toLocaleLowerCase());
     const matchesFilter = documentFilter === "all" ||
       (documentFilter === "pending" && doc.tasks.some((task) => !task.isDone)) ||
@@ -254,7 +254,6 @@ function App() {
       const result = await analyzeDocumentFile(token, file);
       if (requestId !== analysisRequest.current) return;
       setDocumentForm((current) => ({ ...current, ...result, title: current.title || result.title }));
-      setSuccessMessage("AI 분석이 완료되었습니다. 결과를 확인하고 저장하세요.");
     } catch (apiError) {
       if (requestId === analysisRequest.current) {
         handleApiError(apiError);
@@ -276,7 +275,6 @@ function App() {
       const result = await analyzeDocumentText(token, documentForm.content);
       if (requestId !== analysisRequest.current) return;
       setDocumentForm((current) => ({ ...current, ...result, title: current.title || result.title }));
-      setSuccessMessage("AI 분석이 완료되었습니다. 결과를 확인하고 저장하세요.");
     } catch (apiError) {
       if (requestId === analysisRequest.current) handleApiError(apiError);
     } finally {
@@ -476,6 +474,8 @@ function App() {
       localStorage.setItem("user", JSON.stringify(data.user));
       setUser(data.user);
       setToken(data.token);
+      setEmail("");
+      setPassword("");
       setPage("dashboard");
     } catch (apiError) {
       setError(apiError.message);
@@ -493,6 +493,8 @@ function App() {
       localStorage.setItem("user", JSON.stringify(data.user));
       setUser(data.user);
       setToken(data.token);
+      setEmail("");
+      setPassword("");
       setPage("dashboard");
     } catch (apiError) {
       setAuthMode("login");
@@ -519,7 +521,7 @@ function App() {
     return (
       <AuthPage
         authMode={authMode}
-        onAuthModeChange={setAuthMode}
+        onAuthModeChange={(mode) => { setAuthMode(mode); setEmail(""); setPassword(""); }}
         name={name}
         onNameChange={setName}
         email={email}
@@ -572,7 +574,6 @@ function App() {
             isAnalyzingFile={isAnalyzingFile}
             isSavingDocument={isSavingDocument}
             error={error}
-            successMessage={successMessage}
             onBack={backToList}
             onSubmit={handleCreateDocument}
             onInputModeChange={changeDocumentInputMode}

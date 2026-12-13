@@ -9,7 +9,6 @@ export function DocumentCreatePage({
   isAnalyzingFile,
   isSavingDocument,
   error,
-  successMessage,
   onBack,
   onSubmit,
   onInputModeChange,
@@ -82,7 +81,6 @@ export function DocumentCreatePage({
             <button type="button" onClick={onAddPreviewTask}>＋ 할 일 추가</button>
           </section>
         )}
-        {successMessage && <p className="success-message" role="status">{successMessage}</p>}
         {error && (
           <p className="error" role="alert">
             {error}
