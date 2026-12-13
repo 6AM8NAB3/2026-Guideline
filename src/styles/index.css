@@ -1,0 +1,14 @@
+/* 페이지별 스타일 파일을 지정된 순서로 불러오는 공통 진입점 */
+@import "./core.css";
+@import "./product-shell.css";
+@import "./guide-editorial.css";
+@import "./product-theme.css";
+@import "./motion.css";
+@import "./guide-preview.css";
+@import "./document-detail.css";
+@import "./document-form.css";
+@import "./guide-flow.css";
+@import "./document-review.css";
+@import "./workspace.css";
+@import "./workspace-navigation.css";
+@import "./typography.css";

@@ -1,0 +1,546 @@
+/* 앱 화면 전반의 색상, 카드, 버튼 테마와 반응형 화면 설정 */
+body, .workspace {
+  background: #f6f7fa;
+  color: #172448;
+}
+.logo, .back-button {
+  color: #273e9a;
+}
+.sidebar nav button {
+  color: #626e8a;
+}
+.sidebar nav button:hover, .logout:hover {
+  background: #f1f3fb;
+}
+.sidebar nav .active {
+  background: #eceffd;
+  color: #344fae;
+}
+.sidebar .new-doc {
+  color: #344fae;
+  border-color: #c9d0ee;
+}
+.stats strong {
+  color: #344fae;
+}
+.stats div, .document-list, .detail-panel, .all-task-card, .document-create-panel {
+  border-color: #e5e8f0;
+}
+.document-card.active {
+  border-color: #aeb9ea;
+  background: #f7f8fe;
+}
+.file-type {
+  background: #eef1fc;
+  color: #5468b3;
+}
+.keywords span {
+  background: #eef0fc;
+  color: #4a5ca7;
+}
+.task-actions button, .add-task button, .form-actions button[type="submit"], .login-form > button:not(.auth-link) {
+  background: #344fae;
+  border-color: #344fae;
+}
+.task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover {
+  background: #273e95;
+}
+.file-upload {
+  background: #f7f8fd;
+  border-color: #b8c2e8;
+}
+.input-mode-options button.active {
+  color: #344fae;
+}
+@media (max-width: 900px) {
+  .sidebar {
+    background: #fff;
+  }
+}
+.dashboard-page, .document-list-page {
+  width: min(100%, 1280px);
+  margin: 0 auto;
+}
+.dashboard-heading, .document-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 0 12px;
+}
+.dashboard-eyebrow {
+  color: #6578c2;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.dashboard-heading h1, .document-list-heading h1 {
+  margin: 9px 0 6px;
+  color: #17234f;
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -.05em;
+}
+.dashboard-heading p, .document-list-heading p {
+  margin: 0;
+  color: #748097;
+  font-size: 14px;
+}
+.primary-action {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 17px;
+  background: #344fae;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.primary-action:hover {
+  background: #273e95;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr);
+  align-items: start;
+  gap: 18px;
+}
+.dashboard-panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e5e8f0;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(25 48 38 / 3%);
+}
+.dashboard-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.dashboard-panel-heading h2 {
+  margin: 0;
+  color: #263354;
+  font-size: 18px;
+  letter-spacing: -.03em;
+}
+.dashboard-panel-heading p {
+  margin: 5px 0 0;
+  color: #8790a4;
+  font-size: 12px;
+}
+.dashboard-panel-heading button {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 5px 0;
+  background: transparent;
+  color: #4359ad;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dashboard-task-list {
+  display: grid;
+}
+.dashboard-task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  border-top: 1px solid #edf0f4;
+}
+.dashboard-task-main {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  border: 0;
+  padding: 10px 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.dashboard-task-main strong {
+  overflow: hidden;
+  color: #303d5c;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dashboard-task-main small {
+  overflow: hidden;
+  color: #8a93a6;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dashboard-task-date {
+  color: #78839a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.dashboard-task-row .badge {
+  white-space: nowrap;
+}
+.dashboard-empty {
+  margin: 0;
+  padding: 25px 0;
+  color: #8790a4;
+  font-size: 13px;
+}
+.dashboard-recent-list {
+  display: grid;
+  gap: 8px;
+}
+.dashboard-recent-list .document-card {
+  margin: 0;
+  padding: 14px;
+}
+.dashboard-recent-list .document-card p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.document-list-heading {
+  margin-bottom: 12px;
+}
+.document-list-page .topbar {
+  justify-content: flex-start;
+  margin-bottom: 16px;
+}
+.document-list-page .topbar input {
+  max-width: 560px;
+}
+.document-list-page .document-list {
+  min-height: 260px;
+}
+@media (max-width: 980px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .dashboard-heading, .document-list-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .dashboard-task-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dashboard-task-date {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .dashboard-task-row .badge {
+    display: none;
+  }
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+/* Neutral monochrome palette */
+:root {
+  color-scheme: light;
+}
+body, .workspace {
+  background: #f5f6f5;
+  color: #242725;
+}
+.logo, .back-button {
+  color: #292d2b;
+}
+.sidebar {
+  background: #fbfbfa;
+  border-color: #e5e7e5;
+}
+.sidebar nav button {
+  color: #666d69;
+}
+.sidebar nav button:hover, .logout:hover {
+  background: #f0f1ef;
+}
+.sidebar nav .active {
+  background: #e9ebe9;
+  color: #262a28;
+}
+.sidebar .new-doc {
+  color: #404642;
+  border-color: #cbd0cc;
+}
+.stats strong {
+  color: #303532;
+}
+.document-list h1, .all-tasks h1, .dashboard-heading h1, .document-list-heading h1 {
+  color: #252927;
+}
+.dashboard-eyebrow, .tutorial-eyebrow {
+  color: #747b77;
+}
+.dashboard-panel-heading button {
+  color: #424845;
+}
+.primary-action, .task-actions button, .add-task button, .form-actions button[type="submit"], .login-form > button:not(.auth-link), .tutorial-next {
+  background: #353a37;
+  border-color: #353a37;
+  color: #fff;
+}
+.primary-action:hover, .task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover, .tutorial-next:hover {
+  background: #202422;
+}
+.document-card.active {
+  border-color: #aeb4b0;
+  background: #f7f8f7;
+}
+.file-type, .keywords span {
+  background: #eceeec;
+  color: #59605c;
+}
+.badge.normal {
+  background: #eff0ef;
+  color: #606763;
+}
+.badge.warning, .badge.danger {
+  background: #e9ebe9;
+  color: #414744;
+}
+.task-tabs button.selected {
+  color: #292e2b;
+  border-bottom-color: #4d5450;
+}
+.all-task-row input:checked {
+  background: #454b47;
+  border-color: #454b47;
+}
+.input-mode-options button.active {
+  color: #303633;
+}
+.file-upload {
+  background: #f7f8f7;
+  border-color: #aeb5b0;
+}
+.analysis-preview small, .auth-switch button {
+  color: #505753;
+}
+.login-form > button:not(.auth-link) {
+  background: #353a37;
+}
+.tutorial-header > strong, .tutorial-hero h1, .tutorial-intro h2, .tutorial-section-heading h2 {
+  color: #242927;
+}
+.tutorial-overview span, .tutorial-step-number, .tutorial-progress span.current {
+  color: #777e79;
+}
+.tutorial-overview, .tutorial-step-card, .tutorial-feature-grid article {
+  border-color: #e3e6e3;
+  box-shadow: 0 5px 18px rgb(25 30 27 / 5%);
+}
+.tutorial-step-card.current {
+  border-color: #aeb4b0;
+  box-shadow: 0 10px 28px rgb(25 30 27 / 8%);
+}
+.tutorial-step-card.passed .tutorial-step-number {
+  color: #a5aba7;
+}
+.tutorial-step-detail, .tutorial-progress span.passed {
+  background: #eceeec;
+  color: #555d58;
+}
+.tutorial-progress span {
+  background: #e2e5e2;
+}
+.tutorial-progress span.current {
+  background: #4a504c;
+}
+.tutorial-progress-copy strong {
+  color: #383e3a;
+}
+.dashboard-panel-heading h2, .dashboard-task-main strong {
+  color: #2c302e;
+}
+.dashboard-panel-heading p, .dashboard-task-main small, .dashboard-task-date, .dashboard-empty {
+  color: #737a76;
+}
+.dashboard-task-row {
+  border-color: #e9ebe9;
+}
+.auth-tabs button.selected {
+  color: #303532;
+}
+.login-form .auth-switch {
+  color: #777d79;
+}
+.tutorial-overview span, .tutorial-feature-grid article > span {
+  color: #717874;
+}
+/* White, gray, navy, black, and pale-brown palette */
+:root {
+  --palette-white: #ffffff;
+  --palette-gray: #d2d2d2;
+  --palette-navy: #435d75;
+  --palette-black: #17191b;
+  --palette-pale-brown: #ad9a83;
+  --palette-canvas: #f7f7f6;
+  --palette-border: #e4e5e4;
+}
+body, .workspace {
+  background: var(--palette-canvas);
+  color: #292b2c;
+}
+.sidebar {
+  background: var(--palette-white);
+  border-color: var(--palette-border);
+}
+.logo, .back-button, .stats strong, .dashboard-eyebrow, .tutorial-eyebrow {
+  color: var(--palette-navy);
+}
+.sidebar nav button {
+  color: #666b6e;
+}
+.sidebar nav button:hover, .logout:hover {
+  background: #f1f2f2;
+}
+.sidebar nav .active {
+  background: #eaf0f4;
+  color: var(--palette-navy);
+}
+.sidebar .new-doc {
+  color: var(--palette-navy);
+  border-color: #c4cdd3;
+}
+.primary-action, .task-actions button, .add-task button, .form-actions button[type="submit"], .login-form > button:not(.auth-link), .tutorial-next {
+  background: var(--palette-navy);
+  border-color: var(--palette-navy);
+  color: #fff;
+}
+.primary-action:hover, .task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover, .tutorial-next:hover {
+  background: #34495d;
+}
+.document-card.active {
+  border-color: #9aabb9;
+  background: #f5f8fa;
+}
+.file-type, .keywords span {
+  background: #edf1f3;
+  color: #40576b;
+}
+.badge.normal {
+  background: #eeeeed;
+  color: #555a5c;
+}
+.badge.warning {
+  background: #f1ebe4;
+  color: #806c55;
+}
+.badge.danger {
+  background: #e7edf1;
+  color: #334c60;
+}
+.task-tabs button.selected {
+  color: var(--palette-navy);
+  border-bottom-color: var(--palette-navy);
+}
+.all-task-row input:checked {
+  background: var(--palette-navy);
+  border-color: var(--palette-navy);
+}
+.input-mode-options button.active {
+  color: var(--palette-navy);
+}
+.file-upload {
+  background: #f8f9f9;
+  border-color: #aab8c2;
+}
+.analysis-preview small, .auth-switch button {
+  color: var(--palette-navy);
+}
+.login-form, .document-list, .detail-panel, .dashboard-panel, .all-task-card, .document-create-panel {
+  background: var(--palette-white);
+  border-color: var(--palette-border);
+}
+.dashboard-heading h1, .document-list-heading h1, .document-list h1, .all-tasks h1, .dashboard-panel-heading h2, .dashboard-task-main strong {
+  color: var(--palette-black);
+}
+.dashboard-panel-heading button {
+  color: var(--palette-navy);
+}
+.dashboard-task-row {
+  border-color: #ececeb;
+}
+.dashboard-task-main small, .dashboard-task-date, .dashboard-panel-heading p, .dashboard-empty {
+  color: #727678;
+}
+.tutorial-backdrop {
+  background: var(--palette-white);
+}
+.tutorial-header > strong, .tutorial-hero h1, .tutorial-intro h2, .tutorial-section-heading h2 {
+  color: var(--palette-black);
+}
+.tutorial-overview, .tutorial-step-card, .tutorial-feature-grid article {
+  background: var(--palette-white);
+  border-color: var(--palette-border);
+}
+.tutorial-overview span, .tutorial-feature-grid article > span {
+  color: var(--palette-navy);
+}
+.tutorial-step-card.current {
+  border-color: #9aabb9;
+}
+.tutorial-step-number {
+  color: #d8dfe4;
+}
+.tutorial-step-card.passed .tutorial-step-number {
+  color: #aab4bb;
+}
+.tutorial-step-detail {
+  background: #edf1f3;
+  color: var(--palette-navy);
+}
+.tutorial-progress span.current {
+  background: var(--palette-navy);
+}
+.tutorial-progress-copy strong {
+  color: var(--palette-navy);
+}
+.settings-page {
+  width: min(100%, 900px);
+  margin: 0 auto;
+}
+.settings-page > h1 {
+  margin: 9px 0 6px;
+  color: #17191b;
+  font-size: 30px;
+  letter-spacing: -.05em;
+}
+.settings-page > .page-subtitle {
+  margin-bottom: 26px;
+}
+.settings-guide-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 24px;
+  border: 1px solid #e4e5e4;
+  border-radius: 12px;
+  background: #fff;
+}
+.settings-guide-card h2 {
+  margin: 0 0 8px;
+  color: #17191b;
+  font-size: 17px;
+}
+.settings-guide-card p {
+  margin: 0;
+  color: #6e7471;
+  font-size: 14px;
+  line-height: 1.7;
+}
+@media (max-width: 600px) {
+  .settings-guide-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

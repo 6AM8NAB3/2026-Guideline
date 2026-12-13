@@ -1,0 +1,271 @@
+/* 공통 글자 크기와 가이드의 읽기 쉬운 단계별 글자 크기 */
+@font-face {
+  font-family: "Paperlogy";
+  src: url("../assets/fonts/Paperlogy-4Regular.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paperlogy";
+  src: url("../assets/fonts/Paperlogy-5Medium.woff") format("woff");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paperlogy";
+  src: url("../assets/fonts/Paperlogy-6SemiBold.woff") format("woff");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paperlogy";
+  src: url("../assets/fonts/Paperlogy-7Bold.woff") format("woff");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paperlogy";
+  src: url("../assets/fonts/Paperlogy-8ExtraBold.woff") format("woff");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paperlogy";
+  src: url("../assets/fonts/Paperlogy-9Black.woff") format("woff");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  font-size: 16px;
+  --font-family-ui: "Paperlogy", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+body {
+  font-family: var(--font-family-ui);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.tutorial-page {
+  font-family: var(--font-family-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.dashboard-eyebrow {
+  font-size: 12px;
+}
+
+.dashboard-heading p,
+.document-list-heading p,
+.page-subtitle {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.dashboard-panel-heading p,
+.dashboard-task-main small,
+.dashboard-task-date,
+.dashboard-empty,
+.document-card-open > small,
+.trash-entry-copy span,
+.trash-entry-copy small {
+  font-size: 13px;
+}
+
+.sidebar nav button,
+.topbar,
+.settings-fields label,
+.document-create-form,
+.detail-panel,
+.all-task-row {
+  font-size: 14px;
+}
+
+.sidebar .user-name,
+.dashboard-panel-heading h2,
+.dashboard-task-main strong,
+.detail-section-heading h3,
+.settings-guide-card h2 {
+  font-size: 15px;
+}
+
+.sidebar-docs h3,
+.sidebar-docs > button:not(.new-doc),
+.sidebar .new-doc,
+.sidebar .logout,
+.file-type,
+.badge,
+.document-card-open > strong,
+.document-card-open > p,
+.document-task-group h2,
+.all-task-row small,
+.empty,
+.form-help {
+  font-size: 13px;
+}
+
+.document-card-open > strong,
+.document-task-group h2 {
+  font-size: 15px;
+}
+
+.document-card-open > p {
+  line-height: 1.6;
+}
+
+.all-task-row small {
+  line-height: 1.5;
+}
+
+.stats span {
+  font-size: 14px;
+}
+
+.settings-fields .settings-checkbox,
+.settings-fields > button {
+  grid-column: 1 / -1;
+}
+
+.settings-fields > button {
+  justify-self: start;
+  margin-top: 0;
+}
+
+.tutorial-header > strong {
+  font-size: 22px;
+}
+
+.tutorial-eyebrow {
+  font-size: 13px;
+}
+
+.tutorial-hero-copy h1 {
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.tutorial-hero-copy > p {
+  font-size: clamp(16px, 1.8vw, 18px);
+  line-height: 1.75;
+}
+
+.tutorial-hero-progress strong {
+  font-size: 14px;
+}
+
+.tutorial-hero-progress > span {
+  font-size: 12px;
+}
+
+.tutorial-step-nav button {
+  min-height: 70px;
+  font-synthesis: none;
+}
+
+.tutorial-step-number {
+  font-size: 13px;
+}
+
+.tutorial-step-copy strong,
+.tutorial-active-step > strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tutorial-step-nav button.active,
+.tutorial-step-nav button.active .tutorial-step-copy strong {
+  color: #fff;
+}
+
+.tutorial-step-copy small {
+  font-size: 12px;
+}
+
+.tutorial-active-step p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.tutorial-preview-top {
+  font-size: 14px;
+}
+
+.tutorial-preview-top > span:last-child {
+  font-size: 12px;
+}
+
+.tutorial-preview-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tutorial-preview-description,
+.tutorial-preview-drop,
+.tutorial-preview-summary,
+.tutorial-preview-task {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.tutorial-preview-drop > span,
+.tutorial-preview-file small,
+.tutorial-preview-task small {
+  font-size: 11px;
+}
+
+.tutorial-preview-file {
+  font-size: 13px;
+}
+
+.tutorial-preview-card-footer > span,
+.tutorial-preview-card-footer > strong,
+.tutorial-preview-bottom > span,
+.tutorial-preview-bottom button {
+  font-size: 12px;
+}
+
+.tutorial-footer > span {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.tutorial-next {
+  font-size: 14px;
+}
+
+@media (max-width: 680px) {
+  .sidebar nav button {
+    font-size: 11px;
+  }
+
+  .tutorial-step-nav button {
+    min-height: 64px;
+  }
+}
+
+@media (max-width: 440px) {
+  .tutorial-hero-copy h1 {
+    font-size: 32px;
+  }
+
+  .tutorial-step-nav button {
+    min-height: 56px;
+  }
+
+  .tutorial-preview-card {
+    gap: 11px;
+    padding: 16px;
+  }
+}

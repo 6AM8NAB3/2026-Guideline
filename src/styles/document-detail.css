@@ -1,0 +1,236 @@
+/* 문서 상세 화면의 요약·키워드·할 일 영역 배치와 반응형 스타일 */
+.detail-panel {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 18px;
+}
+.detail-panel > .back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 34px;
+  color: var(--palette-navy);
+  font-size: 14px;
+}
+.detail-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+.detail-head .eyebrow {
+  margin: 0 0 10px;
+  color: #7a827e;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+.detail-head h2 {
+  margin: 0;
+  color: var(--palette-black);
+  font-size: clamp(24px, 3.2vw, 38px);
+  line-height: 1.25;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+}
+.detail-head > .badge {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.detail-panel .summary-box {
+  margin-top: 28px;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid #edf0ed;
+  border-radius: 15px;
+  background: #f6f7f6;
+}
+.detail-section-kicker {
+  color: #7c8580;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+.detail-panel .summary-box h3 {
+  margin: 10px 0 12px;
+  color: #292e2b;
+  font-size: 21px;
+  letter-spacing: -.035em;
+}
+.detail-panel .summary-box p {
+  max-width: 850px;
+  margin: 0;
+  color: #555e59;
+  font-size: 16px;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+.detail-keywords {
+  margin-top: 24px;
+}
+.detail-keywords h3 {
+  margin: 0 0 12px;
+  color: #424945;
+  font-size: 13px;
+  font-weight: 750;
+}
+.detail-panel .keywords {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.detail-panel .keywords span {
+  padding: 7px 12px;
+  background: #edf1f3;
+  color: #40576b;
+  font-size: 12px;
+  font-weight: 650;
+}
+.detail-tasks {
+  margin-top: 38px;
+}
+.detail-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+.detail-section-heading h3 {
+  margin: 0;
+  color: #292e2b;
+  font-size: 21px;
+  letter-spacing: -.035em;
+}
+.detail-section-heading p {
+  margin: 5px 0 0;
+  color: #7b837f;
+  font-size: 12px;
+}
+.detail-task-count {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #edf1f3;
+  color: #435d75;
+  font-size: 12px;
+  font-weight: 700;
+}
+.detail-panel .task-list {
+  margin: 0;
+}
+.detail-panel .task {
+  align-items: center;
+  min-height: 68px;
+  padding: 14px 10px;
+  border-top: 1px solid #eceeec;
+  transition: background-color 180ms ease;
+}
+.detail-panel .task:hover {
+  background: #f8f9f8;
+}
+.detail-panel .task label {
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  color: #343a36;
+  font-size: 14px;
+}
+.detail-panel .task label span {
+  overflow-wrap: anywhere;
+}
+.detail-panel .task input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  accent-color: var(--palette-navy);
+  cursor: pointer;
+}
+.detail-panel .task-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14px;
+}
+.detail-panel .task-actions small {
+  color: #727a76;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.detail-panel .task-actions button {
+  border: 1px solid #dfe3df;
+  border-radius: 6px;
+  padding: 7px 10px;
+  background: #fff;
+  color: #606863;
+  font-size: 12px;
+  font-weight: 650;
+}
+.detail-panel .task-actions button:hover {
+  border-color: #c6ceca;
+  background: #f1f3f1;
+  color: #333936;
+}
+.detail-panel .add-task {
+  gap: 10px;
+  margin-top: 18px;
+  padding: 7px;
+  border: 1px solid #e2e6e2;
+  border-radius: 10px;
+  background: #f7f8f7;
+}
+.detail-panel .add-task input {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 12px;
+  outline: none;
+}
+.detail-panel .add-task input:focus-visible {
+  box-shadow: inset 0 0 0 2px #aab8c2;
+  border-radius: 6px;
+}
+.detail-panel .add-task button {
+  flex: 0 0 auto;
+  border-radius: 7px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .detail-panel {
+    padding: 22px 18px;
+  }
+  .detail-panel > .back-button {
+    margin-bottom: 24px;
+  }
+  .detail-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .detail-panel .summary-box p {
+    font-size: 14px;
+  }
+  .detail-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .detail-panel .task {
+    align-items: flex-start;
+  }
+  .detail-panel .task-actions {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+  }
+  .detail-panel .add-task {
+    align-items: stretch;
+  }
+  .detail-panel .add-task button {
+    padding-inline: 12px;
+  }
+}

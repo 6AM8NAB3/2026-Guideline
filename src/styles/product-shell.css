@@ -1,0 +1,452 @@
+/* 앱 공통 프레임, 사이드바, 대시보드 카드와 기본 가이드 스타일 */
+:root {
+  font-family: Inter, "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #17221f;
+  background: #f5f7f6;
+  font-synthesis: none;
+}
+body {
+  background: #f5f7f6;
+  color: #17221f;
+}
+button, input, textarea {
+  transition: border-color .18s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid #9fe3ce;
+  outline-offset: 2px;
+}
+.app {
+  grid-template-columns: 252px minmax(0, 1fr);
+  background: #f5f7f6;
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 20px 22px;
+  background: #fbfcfb;
+  border-right-color: #e7ece9;
+}
+.logo {
+  color: #147a64;
+  letter-spacing: -.06em;
+  font-size: 23px;
+  margin: 0 0 10px;
+}
+.user-name {
+  margin: 0 0 28px;
+  color: #7c8983;
+  font-size: 13px;
+}
+.sidebar nav {
+  margin: 0;
+  gap: 5px;
+}
+.sidebar nav button {
+  min-height: 42px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  color: #66736d;
+  font-size: 14px;
+}
+.sidebar nav button:hover {
+  background: #f0f4f1;
+}
+.sidebar nav .active {
+  background: #e9f5ef;
+  color: #147a64;
+  font-weight: 700;
+}
+.sidebar-docs {
+  margin-top: 26px;
+  border-color: #e7ece9;
+}
+.sidebar-docs h3 {
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #95a09b;
+}
+.sidebar-docs > button:not(.new-doc) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.sidebar-docs > button:not(.new-doc):hover {
+  background: #f2f5f3;
+}
+.sidebar .new-doc {
+  color: #147a64;
+  border-color: #c6d8cf;
+  background: transparent;
+  font-size: 13px;
+}
+.logout {
+  margin-top: auto;
+  width: auto;
+  background: transparent;
+  color: #7c8983;
+  text-align: left;
+  font-weight: 600;
+}
+.logout:hover {
+  background: #f0f4f1;
+  color: #27352f;
+}
+.workspace {
+  min-width: 0;
+  padding: 36px clamp(24px, 5vw, 72px);
+  background: #f5f7f6;
+}
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.topbar input {
+  max-width: 420px;
+  height: 44px;
+  background: white;
+  border-color: #e2e9e5;
+  border-radius: 10px;
+}
+.topbar input:focus {
+  border-color: #62ad93;
+  box-shadow: 0 0 0 3px rgb(20 122 100 / 10%);
+}
+.stats {
+  gap: 14px;
+  margin: 28px 0 34px;
+}
+.stats div, .document-list, .detail-panel, .all-task-card, .document-create-panel {
+  border-color: #e7ece9;
+  border-radius: 13px;
+  box-shadow: 0 2px 8px rgb(25 48 38 / 3%);
+}
+.stats div {
+  padding: 20px;
+}
+.stats strong {
+  color: #147a64;
+  font-size: 26px;
+  letter-spacing: -.03em;
+}
+.stats span {
+  display: block;
+  margin-top: 5px;
+  color: #87938d;
+  font-size: 13px;
+}
+.document-list {
+  padding: 26px;
+}
+.document-list h1, .all-tasks h1 {
+  color: #1e2b25;
+  letter-spacing: -.04em;
+  font-size: 26px;
+}
+.document-card {
+  border-color: #edf0ee;
+  border-radius: 11px;
+  padding: 18px;
+}
+.document-card:hover {
+  transform: translateY(-1px);
+  border-color: #c9d9d1;
+  box-shadow: 0 5px 16px rgb(25 48 38 / 6%);
+}
+.document-card.active {
+  border-color: #7ebba4;
+  background: #f5faf7;
+}
+.document-card strong {
+  color: #27352f;
+  font-size: 15px;
+}
+.document-card p {
+  color: #697770;
+  line-height: 1.6;
+}
+.file-type {
+  background: #eef3f0;
+  color: #64736b;
+}
+.badge {
+  font-weight: 700;
+}
+.badge.normal {
+  background: #f0f3f1;
+  color: #68756e;
+}
+.badge.warning {
+  background: #fff5df;
+  color: #9a6a16;
+}
+.badge.danger {
+  background: #fff0ed;
+  color: #b64f3d;
+}
+.summary-box {
+  background: #f6f8f6;
+}
+.keywords span {
+  background: #eaf4ee;
+  color: #32785f;
+}
+.task-actions button, .add-task button, .form-actions button[type="submit"], .login-form > button:not(.auth-link) {
+  background: #167b64;
+  border-color: #167b64;
+}
+.task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover {
+  background: #116650;
+}
+.back-button {
+  color: #167b64;
+}
+.document-create-panel {
+  max-width: 840px;
+}
+.file-upload {
+  background: #f5faf7;
+  border-color: #a6cbb9;
+}
+.tutorial-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(20 30 25 / 42%);
+  backdrop-filter: blur(5px);
+  animation: tutorial-fade-in .3s ease both;
+}
+.tutorial-card {
+  position: relative;
+  width: min(100%, 440px);
+  overflow: hidden;
+  padding: 34px 36px 30px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgb(9 30 20 / 22%);
+  text-align: center;
+  animation: tutorial-rise .45s cubic-bezier(.2,.8,.2,1) both;
+}
+.tutorial-visual {
+  position: relative;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 18px 0 22px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f2f8f4, #f7f8f5);
+  overflow: hidden;
+}
+.visual-paper {
+  position: absolute;
+  width: 82px;
+  height: 104px;
+  border: 1px solid #e2eae5;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 8px 18px rgb(21 64 45 / 8%);
+  animation: paper-float 3s ease-in-out infinite;
+}
+.visual-paper::before {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 5px;
+  margin: 24px auto 12px;
+  border-radius: 4px;
+  background: #b2d5c1;
+  box-shadow: 0 12px #e1ebe4, 0 23px #e1ebe4;
+}
+.paper-one {
+  transform: translate(-45px, 4px) rotate(-9deg);
+  animation-delay: -.5s;
+}
+.paper-two {
+  transform: translate(0, -5px);
+  z-index: 1;
+}
+.paper-three {
+  transform: translate(45px, 5px) rotate(9deg);
+  animation-delay: -1s;
+}
+.tutorial-summary, .tutorial-tasks {
+  flex-direction: column;
+  gap: 13px;
+}
+.visual-summary-line {
+  width: 62%;
+  height: 9px;
+  border-radius: 8px;
+  background: #cfe2d6;
+  animation: line-in .55s ease both;
+}
+.visual-summary-line.long {
+  width: 76%;
+}
+.visual-summary-line:nth-child(2) {
+  animation-delay: .12s;
+}
+.visual-summary-chip {
+  width: 88px;
+  height: 24px;
+  margin-top: 8px;
+  border-radius: 20px;
+  background: #e1f1e7;
+  animation: line-in .55s .22s ease both;
+}
+.visual-check {
+  width: 22px;
+  height: 22px;
+  margin-left: -102px;
+  border: 2px solid #bdd0c5;
+  border-radius: 7px;
+  animation: check-pop .4s .2s ease both;
+}
+.visual-check.checked {
+  border-color: #208366;
+  background: #208366;
+}
+.visual-check.checked::after {
+  content: "✓";
+  display: block;
+  color: white;
+  font-size: 14px;
+  line-height: 18px;
+}
+.visual-task-line {
+  position: absolute;
+  width: 130px;
+  height: 9px;
+  margin-left: 62px;
+  border-radius: 8px;
+  background: #cfe2d6;
+}
+.visual-task-line.short {
+  width: 94px;
+  transform: translateY(36px);
+}
+.tutorial-progress {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 auto 18px;
+}
+.tutorial-progress span {
+  width: 7px;
+  height: 7px;
+  border-radius: 20px;
+  background: #e0e7e2;
+  transition: width .25s ease, background .25s ease;
+}
+.tutorial-progress span.current {
+  width: 22px;
+  background: #23856b;
+}
+.tutorial-progress span.passed {
+  background: #9bcab2;
+}
+.tutorial-card h2 {
+  margin: 0 0 9px;
+  color: #24332b;
+  font-size: 22px;
+  letter-spacing: -.04em;
+}
+.tutorial-card > p {
+  min-height: 48px;
+  margin: 0;
+  color: #77847c;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.tutorial-next {
+  width: 100%;
+  margin-top: 23px;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #167b64;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tutorial-next:hover {
+  background: #116650;
+  transform: translateY(-1px);
+}
+@keyframes tutorial-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tutorial-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes paper-float {
+  0%,100% {
+    margin-top: 0;
+  }
+  50% {
+    margin-top: -8px;
+  }
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes check-pop {
+  from {
+    transform: scale(.7);
+    opacity: .4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (max-width: 900px) {
+  .sidebar {
+    position: relative;
+    height: auto;
+  }
+  .workspace {
+    padding: 24px 18px;
+  }
+  .tutorial-card {
+    padding: 30px 24px 24px;
+  }
+}

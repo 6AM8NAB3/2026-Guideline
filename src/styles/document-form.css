@@ -1,0 +1,137 @@
+/* 문서 등록 입력 요소와 전체 할 일 체크리스트의 정렬·간격 스타일 */
+.document-create-form .file-upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 20px;
+  background: #f5f6f5;
+  border: 1px dashed #aeb5b0;
+  text-align: left;
+}
+.document-create-form .file-upload > span,
+.document-create-form .file-upload > small {
+  display: block;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  line-height: 1.55;
+}
+.document-create-form .file-upload input[type="file"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 9px;
+  border: 1px solid #dfe2df;
+  border-radius: 6px;
+  background: #fff;
+  color: #545b57;
+  line-height: 1.5;
+  text-align: left;
+}
+.document-create-form .file-upload input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  border: 1px solid #d5dad6;
+  border-radius: 4px;
+  padding: 8px 11px;
+  background: #eceeec;
+  color: #303632;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.document-create-form .file-upload input[type="file"]::file-selector-button:hover {
+  background: #e1e4e1;
+}
+.all-task-card {
+  padding: clamp(18px, 3vw, 28px);
+}
+.document-task-group {
+  margin-bottom: 28px;
+}
+.document-task-group:last-child {
+  margin-bottom: 0;
+}
+.document-task-group h2 {
+  margin: 0 0 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e8eae8;
+  color: #4d5550;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.all-task-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  min-height: 58px;
+  margin: 0;
+  padding: 12px 8px;
+  border-bottom: 1px solid #f0f1ef;
+  color: #353b37;
+  line-height: 1.5;
+}
+.all-task-row:last-child {
+  border-bottom: 0;
+}
+.all-task-row input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin: 0;
+  border: 1.5px solid #aeb5b0;
+  border-radius: 5px;
+  background: #fff;
+  cursor: pointer;
+}
+.all-task-row input:checked {
+  background: #435d75;
+  border-color: #435d75;
+}
+.all-task-row input:checked::after {
+  content: "✓";
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.all-task-row > span {
+  min-width: 0;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.all-task-row small {
+  display: block;
+  margin-top: 4px;
+  color: #7b837e;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.all-task-row.done > span {
+  color: #8c938e;
+  text-decoration: line-through;
+}
+.all-task-row.done small {
+  color: #9ba19d;
+}
+@media (max-width: 600px) {
+  .document-create-form .file-upload {
+    padding: 16px;
+  }
+  .document-create-form .file-upload input[type="file"] {
+    font-size: 11px;
+  }
+  .all-task-row {
+    gap: 10px;
+    min-height: 54px;
+    padding-inline: 4px;
+  }
+}
