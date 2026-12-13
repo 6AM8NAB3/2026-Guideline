@@ -38,6 +38,7 @@ const upload = multer({
 
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
+app.get("/health", (req, res) => res.json({ status: "ok" }));
 app.use((req, res, next) => {
   if (!["POST", "PATCH"].includes(req.method) || req.path === "/documents/analyze-file") return next();
   const body = req.body;
