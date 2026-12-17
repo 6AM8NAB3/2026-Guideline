@@ -1,3 +1,4 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { sourceDeadline } from "./deadline.js";
 import { weatherReply } from "./weather.js";
 import { config } from "../config.js";
@@ -144,13 +145,23 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
 체크리스트의 ‘출력했는가?’, ‘확인했는가?’, ‘일치하는가?’는 완료 보고가 아니라 독자가 점검해야 하는 일입니다. 표에서 공통 필수 항목부터 찾아 구체적인 행동으로 바꾸세요.\n원문 전체에서 필수 행동만 중요도와 시급성 순으로 보통 1~3개, 서로 다른 주요 일정이 많을 때만 최대 ${TASK_LIMIT}개 추출하세요. 없으면 빈 배열을 반환하세요.
 신청과 별개로 발표 자료 준비, 준비물 지참 등 독립적으로 완료해야 할 일은 기한이 없어도 별도 항목으로 포함하세요. 예를 들어 ‘발표 자료는 PDF 형식으로 준비합니다’는 ‘발표 자료 PDF 형식으로 준비하기’입니다. 준비물에 신청 마감일이나 행사일을 임의로 붙이지 마세요.
 같은 제출처와 기한의 서류들은 하나로 묶고 서명, 사진 첨부, 출력 등 세부 준비 단계는 별도 항목으로 만들지 마세요. 서로 다른 기한은 구분하세요. title은 ‘입학원서와 증빙서류 제출하기’처럼 짧게 ‘하기’로 끝내세요. sourceExcerpt는 근거가 되는 원문 구절을 그대로 인용하세요. dueDate는 연·월·일이 모두 명시된 경우만 YYYY-MM-DD, 그 외에는 null입니다.`;
-  const [overview, checklist] = await Promise.all([
-    generate(content, MAX_LINES, summaryPrompt, fetchImpl, autoPriority),
-    generate(content, null, taskPrompt, fetchImpl).catch(error => {
-      if (error.code !== "AI_BUSY") throw error;
-      return { tasks: [] }; // 아래 recoverTasks에서 원문을 검사한다.
-    }),
+  // 재시도와 응답 본문 수신까지 같은 시간 제한을 공유한다.
+  const controller = new AbortController();
+  const budget = ms => AbortSignal.any([
+    controller.signal, AbortSignal.timeout(Math.min(config.timeoutMs, ms)),
   ]);
+  let overview, checklist;
+  try {
+    [overview, checklist] = await Promise.all([
+      generate(content, MAX_LINES, summaryPrompt, fetchImpl, autoPriority, budget(20000)),
+      generate(content, null, taskPrompt, fetchImpl, false, budget(12000)).catch(error => {
+        if (!["AI_BUSY", "AI_TIMEOUT", "AI_UNAVAILABLE", "AI_UPSTREAM_ERROR"].includes(error.code)) throw error;
+        return { tasks: [] }; // recoverTasks에서 원문을 검사한다.
+      }),
+    ]);
+  } finally {
+    controller.abort();
+  }
   const analysis = validateAnalysis({ ...overview, tasks: checklist?.tasks }, MAX_LINES, content);
   const facts = [...new Set(analysis.summary.split("\n").map(line => line.trim().replace(/하기[.!]?$/, "해야 합니다.").replace(/하세요[.!]?$/, "해야 합니다.")))];
   // 핵심 정보 추출 후 표시할 줄만 나눈다.
@@ -180,13 +191,13 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
     deadline: sourceDeadline(content, overview.deadline), model: config.geminiModel, summaryLength };
 }
 
-async function generate(content, lines, instruction, fetchImpl, autoPriority = false) {
-  let response;
+async function generate(content, lines, instruction, fetchImpl, autoPriority = false, signal) {
+  let response, data;
   try {
     const request = () => fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiModel)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": config.geminiApiKey },
-      signal: AbortSignal.timeout(config.timeoutMs),
+      signal: signal ?? AbortSignal.timeout(config.timeoutMs),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: instruction }] },
         contents: [{ role: "user", parts: [{ text: content }] }],
@@ -194,20 +205,23 @@ async function generate(content, lines, instruction, fetchImpl, autoPriority = f
       }),
     });
     response = await request();
-    for (const delay of [1000, 3000]) {
+    const delays = signal ? (lines === null ? [500] : [500, 1500]) : [1000, 3000];
+    for (const delay of delays) {
       if (![500, 502, 503, 504].includes(response.status)) break;
       console.warn("Gemini retry", response.status);
       await response.body?.cancel();
-      await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 300));
+      await wait(delay + Math.random() * 200, undefined, { signal });
       response = await request();
     }
+    data = await response.json().catch(() => ({}));
+    signal?.throwIfAborted();
   } catch (error) {
     if (error.name === "TimeoutError" || error.name === "AbortError") {
       throw new AnalysisError(504, "AI_TIMEOUT", "AI 응답 시간이 초과되었습니다. 원문을 줄이거나 나중에 다시 시도하세요.");
     }
     throw new AnalysisError(502, "AI_UNAVAILABLE", "AI 서비스에 연결할 수 없습니다. 잠시 후 다시 시도하세요.");
   }
-  const data = await response.json().catch(() => ({}));
+
   if (!response.ok) console.warn("Gemini HTTP", response.status);
   if (response.status === 503) {
     throw new AnalysisError(503, "AI_BUSY", "Gemini가 일시적으로 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");

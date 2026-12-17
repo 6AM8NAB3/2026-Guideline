@@ -240,3 +240,28 @@ test("할 일 등록 안내는 처음 쓰는 사람과 이미 요약한 사람�
   assert.match(saved.answer, /이미 요약해 둔 문서/);
   assert.deepEqual(saved.suggestions, []);
 });
+
+test("할 일 요청만 시간 초과되면 요약과 원문 할 일을 반환한다", async () => {
+  const result = await analyzeWithGemini("신청서를 제출하세요.", "3줄", {
+    fetchImpl: async (_, request) => {
+      if (!JSON.parse(request.body).generationConfig.responseSchema.properties.summary)
+        throw new DOMException("timeout", "TimeoutError");
+      return geminiResponse({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(sampleAnalysis) }] } }] });
+    },
+  });
+  assert.match(result.summary, /신청서/);
+  assert.match(result.tasks[0].title, /신청서/);
+});
+
+test("요약이 실패하면 진행 중인 할 일 요청도 중단한다", async () => {
+  let pending;
+  await assert.rejects(analyzeWithGemini("신청서를 제출하세요.", "3줄", {
+    fetchImpl: async (_, request) => {
+      if (JSON.parse(request.body).generationConfig.responseSchema.properties.summary)
+        return geminiResponse({}, 403);
+      pending = request.signal;
+      return new Promise((_, reject) => pending.addEventListener("abort", () => reject(pending.reason)));
+    },
+  }), { code: "AI_CONFIGURATION" });
+  assert.equal(pending.aborted, true);
+});
