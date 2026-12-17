@@ -76,7 +76,7 @@ function App() {
   const [savedSettings, setSavedSettings] = useState({ summaryLength: "3줄", autoPriority: true, notifyUrgent: true });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(() =>
-    localStorage.getItem("yoyakbada-tutorial-v5-complete") ? -1 : 0
+    token ? -1 : 0
   );
 
   const [documentInputMode, setDocumentInputMode] = useState("file");
@@ -534,7 +534,6 @@ function App() {
 
 
   function closeTutorial(mode = "register") {
-    localStorage.setItem("yoyakbada-tutorial-v5-complete", "true");
     setAuthMode(mode);
     setName("");
     setEmail("");
