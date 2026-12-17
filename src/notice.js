@@ -1,5 +1,6 @@
 export const priorities = ["낮음", "보통", "높음"];
 export function deadlineOrder(a, b) {
+  if (a.dday == null || b.dday == null) return Number(a.dday == null) - Number(b.dday == null);
   if ((a.dday < 0) !== (b.dday < 0)) return a.dday < 0 ? 1 : -1;
   return Math.abs(a.dday) - Math.abs(b.dday);
 }
@@ -14,7 +15,7 @@ export function matchesNotice(filter, doc) {
     case "pending": return doc.tasks.some(t => !t.isDone);
     case "no-tasks": return !doc.tasks.length;
     case "done": return doc.tasks.length > 0 && doc.tasks.every(t => t.isDone);
-    case "soon": return doc.dday >= 0 && doc.dday <= 3;
+    case "soon": return doc.dday != null && doc.dday >= 0 && doc.dday <= 3;
     case "past": return doc.dday < 0;
     case "all": return true;
     default: return filter === "priority-" + (doc.priority ?? 1);

@@ -1,5 +1,6 @@
 // 남은 일수와 설정에 따라 D-Day 라벨과 긴급 강조 스타일을 표시함
 function DdayBadge({ dday, highlight = true }) {
+  if (dday == null) return <span className="badge normal">마감일 없음</span>;
   let className = "badge normal";
   let label = dday < 0 ? `D+${Math.abs(dday)}` : `D-${dday}`;
 

@@ -32,7 +32,7 @@ function DocumentCard({ document, notifyUrgent, onPriority, isSelected, onSelect
       <button className="document-card-open" onClick={() => onSelect(document.id)}>
         <strong title={document.title}>{document.title}</strong>
         <p>{document.summary}</p>
-        <small>{onPriority ? `마감 ${document.deadline ?? "미정"} · 남은 할 일 ${document.tasks.filter(t => !t.isDone).length}개 · ${document.type}` : compact ? `${document.source || "문서"} · 할 일 ${document.tasks.length}개` : `${document.source} · ${document.createdAt}`}</small>
+        <small>{onPriority ? `마감 ${document.deadline || "없음"} · 남은 할 일 ${document.tasks.filter(t => !t.isDone).length}개 · ${document.type}` : compact ? `${document.source || "문서"} · 할 일 ${document.tasks.length}개` : `${document.source} · ${document.createdAt}`}</small>
       </button>
     </article>
   );

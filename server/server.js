@@ -48,7 +48,7 @@ app.use((req, res, next) => {
     if (key in body && (typeof body[key] !== "string" || body[key].length > max)) return next(badRequest(`${key}의 자료형 또는 길이를 확인하세요.`));
   }
   if ("priority" in body && ![0,1,2].includes(body.priority)) return next(badRequest("중요도를 확인하세요."));
-  if ("dday" in body && (!Number.isInteger(body.dday) || Math.abs(body.dday) > 36_500)) return next(badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요."));
+  if ("dday" in body && body.dday !== null && (!Number.isInteger(body.dday) || Math.abs(body.dday) > 36_500)) return next(badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요."));
   if ("isDone" in body && typeof body.isDone !== "boolean") return next(badRequest("완료 여부는 true 또는 false여야 합니다."));
   if ("dueDate" in body && body.dueDate !== null && (typeof body.dueDate !== "string" ||
       (body.dueDate !== "" && (!/^\d{4}-\d{2}-\d{2}$/.test(body.dueDate) || !Number.isFinite(Date.parse(body.dueDate)) || new Date(body.dueDate).toISOString().slice(0, 10) !== body.dueDate)))) {
@@ -127,8 +127,8 @@ async function buildDocumentDetail(id, userId) {
     id: document.id, title: document.title, type: document.type, source: document.source,
     content: document.content, createdAt: document.created_at,
     priority: document.priority,
-    deadline: new Date(Date.parse(document.dday_set_at || today()) + document.dday * 86400000).toISOString().slice(0, 10),
-    dday: document.dday - Math.round((Date.parse(today()) - Date.parse(document.dday_set_at || today())) / 86_400_000),
+    deadline: document.dday == null ? null : new Date(Date.parse(document.dday_set_at || today()) + document.dday * 86400000).toISOString().slice(0, 10),
+    dday: document.dday == null ? null : document.dday - Math.round((Date.parse(today()) - Date.parse(document.dday_set_at || today())) / 86_400_000),
     summary: summary?.summary_text ?? "", keywords: parseKeywords(summary?.keywords), tasks: tasks.map(formatTask),
   };
 }
@@ -242,11 +242,18 @@ app.get("/documents/:id", authenticate, asyncHandler(async (req, res) => {
   if (!document) return res.status(404).json({ message: "문서를 찾을 수 없습니다." });
   res.json(document);
 }));
+// 빈 날짜는 마감 없음, PATCH에서 필드 생략은 기존 값 유지.
+function optionalDays(deadline, dday = null) {
+  if (deadline === undefined) return dday;
+  if (deadline === null || deadline === "") return null;
+  return remainingDays(deadline, today());
+}
+
 app.post("/documents", authenticate, asyncHandler(async (req, res) => {
   const { analysisId, title, deadline, dday } = req.body;
   if (typeof analysisId !== "string" || !analysisId) throw badRequest("먼저 문서 분석을 완료하세요.");
-  const parsedDday = deadline === undefined ? dday : remainingDays(deadline, today());
-  if (!Number.isInteger(parsedDday) || Math.abs(parsedDday) > 36_500) throw badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요.");
+  const parsedDday = optionalDays(deadline, dday);
+  if (parsedDday !== null && (!Number.isInteger(parsedDday) || Math.abs(parsedDday) > 36_500)) throw badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요.");
   const preview = previews.acquire(analysisId, req.user.id);
   try {
     if (preview.documentId) {
@@ -289,13 +296,13 @@ app.patch("/documents/:id", authenticate, asyncHandler(async (req, res) => {
     const entry = previews.acquire(req.body.analysisId, req.user.id);
     try {
       const result = entry.result;
-      const days = req.body.deadline === undefined ? null : remainingDays(req.body.deadline, today());
+      const days = optionalDays(req.body.deadline);
       if (days !== null && (!Number.isInteger(days) || Math.abs(days) > 36500)) throw badRequest("마감일을 확인해 주세요.");
       if (result.content !== document.content.trim()) throw badRequest("원문이 일치하지 않습니다.");
       await transaction(async ({ run, get }) => {
         if (!await get("SELECT id FROM documents WHERE id=? AND user_id=? AND deleted_at IS NULL", [id, req.user.id])) throw badRequest("문서를 확인하세요.");
         if (req.body.priority !== undefined) await run("UPDATE documents SET priority=? WHERE id=? AND user_id=?", [req.body.priority, id, req.user.id]);
-        if (days !== null) await run("UPDATE documents SET dday=?, dday_set_at=? WHERE id=? AND user_id=?", [days, today(), id, req.user.id]);
+        if (req.body.deadline !== undefined) await run("UPDATE documents SET dday=?, dday_set_at=? WHERE id=? AND user_id=?", [days, today(), id, req.user.id]);
         await run("UPDATE summaries SET summary_text=?, keywords=? WHERE document_id=?", [result.summary, JSON.stringify(result.keywords), id]);
         for (const task of result.tasks) {
           await run(`INSERT INTO tasks (document_id,title,due_date,source_excerpt,is_done)
@@ -309,9 +316,10 @@ app.patch("/documents/:id", authenticate, asyncHandler(async (req, res) => {
   const { title, dday, priority } = req.body;
   if (priority !== undefined && ![0,1,2].includes(priority)) throw badRequest("중요도를 확인하세요.");
   if (title !== undefined && !title.trim()) throw badRequest("제목을 입력하세요.");
-  const ddayValue = req.body.deadline !== undefined ? remainingDays(req.body.deadline, today()) : dday === undefined ? null : Number(dday);
+  const changeDate = req.body.deadline !== undefined || dday !== undefined ? 1 : 0;
+  const ddayValue = optionalDays(req.body.deadline, dday);
   if (ddayValue !== null && (!Number.isInteger(ddayValue) || Math.abs(ddayValue) > 36_500)) throw badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요.");
-  await run("UPDATE documents SET priority = COALESCE(?, priority), title = COALESCE(?, title), dday = COALESCE(?, dday), dday_set_at = CASE WHEN ? IS NULL THEN dday_set_at ELSE ? END WHERE id = ? AND user_id = ?", [priority ?? null, title === undefined ? null : cleanText(title), ddayValue, ddayValue, today(), id, req.user.id]);
+  await run("UPDATE documents SET priority = COALESCE(?, priority), title = COALESCE(?, title), dday = CASE WHEN ? THEN ? ELSE dday END, dday_set_at = CASE WHEN ? THEN ? ELSE dday_set_at END WHERE id = ? AND user_id = ?", [priority ?? null, title === undefined ? null : cleanText(title), changeDate, ddayValue, changeDate, today(), id, req.user.id]);
   res.json(await buildDocumentDetail(id, req.user.id));
 }));
 app.delete("/documents/:id", authenticate, asyncHandler(async (req, res) => {

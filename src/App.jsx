@@ -204,7 +204,7 @@ function App() {
     doc.tasks
       .filter((task) => !task.isDone)
       .map((task) => ({ ...task, documentTitle: doc.title, documentId: doc.id, dday: doc.dday })),
-  ).sort((a, b) => a.dday - b.dday);
+  ).sort((a, b) => (a.dday ?? Infinity) - (b.dday ?? Infinity));
 
   // 선택한 문서 상세 화면을 열고 현재 선택 ID를 갱신함
   function openDetail(documentId) {

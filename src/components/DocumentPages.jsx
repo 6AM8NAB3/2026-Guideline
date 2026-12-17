@@ -60,7 +60,7 @@ function Assistant({ document, analyze, applyAnalysis, defaultLength }) {
         <ol>{preview.summary.split("\n").filter(Boolean).map((line,i) => <li key={i}>{line}</li>)}</ol>
       </section>
       <section>
-        <label>마감일 {preview.deadline && deadline === preview.deadline ? "(원문 기준)" : "(기존 날짜 유지 또는 직접 선택)"}
+        <label>마감일 {preview.deadline && deadline === preview.deadline ? "(원문 기준)" : deadline ? "(직접 선택)" : "(없음)"}
           <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} />
         </label>
       </section>
@@ -81,7 +81,7 @@ function Assistant({ document, analyze, applyAnalysis, defaultLength }) {
     {preview && <div className="review-footer">
       <small>마감일과 중요도도 함께 저장됩니다. 기존 할 일과 완료 상태는 유지됩니다.</small>
       <div className="ai-tools">
-        <button type="button" disabled={busy || !deadline} onClick={run}>{busy ? "적용 중…" : additions.length ? "요약·키워드 교체 및 할 일 추가" : "요약·키워드 교체"}</button>
+        <button type="button" disabled={busy} onClick={run}>{busy ? "적용 중…" : additions.length ? "요약·키워드 교체 및 할 일 추가" : "요약·키워드 교체"}</button>
         <button type="button" disabled={busy} onClick={() => { setPreview(null); setError(""); }}>취소</button>
       </div>
     </div>}
@@ -142,8 +142,8 @@ export function DocumentCreatePage({
         )}
         <div className="optional-fields">
           <label>제목 선택 입력<input value={documentForm.title} onChange={(event) => onFormChange("title", event.target.value)} placeholder="비워두면 파일명 또는 본문으로 정합니다" /></label>
-          <label>마감일 {documentForm.analysisId ? documentForm.detectedDeadline && documentForm.deadline === documentForm.detectedDeadline ? "(원문 기준)" : "(직접 선택)" : "(분석 후 선택)"}
-            <input type="date" disabled={!documentForm.analysisId} required value={documentForm.deadline || ""} onChange={event => onFormChange("deadline", event.target.value)} />
+          <label>마감일 {documentForm.analysisId ? documentForm.detectedDeadline && documentForm.deadline === documentForm.detectedDeadline ? "(원문 기준)" : documentForm.deadline ? "(직접 선택)" : "(없음 · 선택 사항)" : "(분석 후 선택)"}
+            <input type="date" disabled={!documentForm.analysisId} value={documentForm.deadline || ""} onChange={event => onFormChange("deadline", event.target.value)} />
           </label>
         </div>
         {documentForm.analysisId && (
@@ -238,7 +238,7 @@ export function DocumentDetailPage({
       {isEditing && (
         <form className="document-edit-form" onSubmit={onSaveEdits}>
           <label>문서 제목<input value={documentEdit.title} onChange={(event) => onDocumentEditChange("title", event.target.value)} required maxLength="200" /></label>
-          <label>마감일<input type="date" value={documentEdit.deadline} onChange={event => onDocumentEditChange("deadline", event.target.value)} required /></label>
+          <label>마감일 {documentEdit.deadline ? "" : "(없음)"}<input type="date" value={documentEdit.deadline || ""} onChange={event => onDocumentEditChange("deadline", event.target.value)} /></label>
           <div><button type="button" onClick={onToggleEdit}>취소</button><button type="submit" disabled={isSavingDocument}>{isSavingDocument ? "저장 중…" : "수정 저장"}</button></div>
         </form>
       )}

@@ -21,3 +21,9 @@ test("대시보드 임박 문서와 할 일 완료율", () => {
     if(percent<100) docs[percent/50].tasks[0].isDone = true;
   }
 });
+
+test("마감 없는 문서는 임박 집계에서 제외하고 마지막에 표시", () => {
+  const docs = [null, -1, 0, 1].map(dday => ({dday, tasks: []}));
+  assert.equal(dashboardStats(docs).urgentCount, 2);
+  assert.deepEqual(docs.sort((a,b) => noticeOrder("deadline",a,b)).map(d=>d.dday), [0,1,-1,null]);
+});

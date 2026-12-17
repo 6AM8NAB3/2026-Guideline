@@ -39,6 +39,15 @@ test("가입·로그인, 공지 저장, 할 일 수정, 휴지통 복구 및 계
   assert.equal((await request("POST","/documents",input)).id,doc.id);
   const url="/documents/"+doc.id;
   assert.equal((await request("PATCH",url,{title:"수정 공지"})).title,"수정 공지");
+  assert.equal((await request("GET",url)).deadline,input.deadline);
+  await request("PATCH",url,{deadline:"2027-02-30"},400);
+  assert.equal((await request("PATCH",url,{deadline:""})).dday,null);
+  assert.equal((await request("GET",url)).deadline,null);
+  assert.equal((await request("PATCH",url,{deadline:input.deadline})).deadline,input.deadline);
+  const preview=await request("POST","/documents/analyze-text",{content:"마감이 없는 안내문입니다."});
+  const undated=await request("POST","/documents",{analysisId:preview.analysisId,deadline:""},201);
+  assert.equal(undated.deadline,null);
+  assert.equal(undated.dday,null);
   const task=await request("POST",url+"/tasks",{title:"신청",dueDate:"2027-01-01"},201);
   const path="/tasks/"+task.id;
   await request("PATCH",path,{dueDate:"2027-02-30"},400);
