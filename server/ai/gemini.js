@@ -240,7 +240,22 @@ function validateChat(question, history) {
   if (!config.geminiApiKey) throw new AnalysisError(503, "AI_KEY_MISSING", "서버의 Gemini 키 설정을 확인하세요.");
 }
 
-const conversation = `먼저 질문 의도를 판단하세요. 아래 문서 관련 지침은 문서나 일정 질문에만 적용합니다.
+function taskRegistrationHelp(question, hasDocuments) {
+  const text = question.replace(/\s+/g, "");
+  if (!/(할일|투두|체크리스트)/.test(text) || !/(등록|추가|만들|만드|생성|넣어|적어|어떻게올려)/.test(text)) return "";
+  // 이미 등록한 항목 조회나 문서에서 새 작업을 찾는 요청은 AI가 처리한다.
+  if (/(등록된|등록한|추가된|추가한|등록했|추가했|만든|넣은|추가서류|추가제출|목록보여|찾아|추출|오류|안돼|안되)/.test(text)) return "";
+  if (hasDocuments && !/(방법|어떻게|어디|어케|하려면|할수있|가능|하고싶|하는법|^할일(등록|추가)[?.!]*$)/.test(text)) return "";
+  const start = "할 일을 등록하려면 먼저 문서를 요약해야 해요.";
+  return hasDocuments
+    ? start + " 이미 요약해 둔 문서라면 바로 추가할 수 있어요!\n문서를 열고 ‘추출된 할 일’ 아래에 내용을 적은 뒤 ‘할 일 추가’를 눌러 주세요."
+    : start + "\n‘새 문서 등록’에서 파일을 올리거나 공지 내용을 붙여 넣어 보세요. 요약이 나오면 ‘추출된 할 일’에서 빠진 내용을 추가하고 ‘분석 결과 저장’을 누르면 돼요.";
+}
+
+const conversation = `가까운 선배가 옆에서 도와주듯 편안한 해요체로 답하세요. “~하시기 바랍니다”, “~해야 합니다” 같은 공문체는 피하세요.
+먼저 질문에 한두 문장으로 바로 답하고, 여러 단계는 줄을 나누세요. 인사나 감탄을 매번 덧붙이지 마세요.
+할 일 등록이나 추가를 요청하면 먼저 문서를 요약해야 한다고 알려주세요. 이미 요약한 문서는 다시 요약할 필요 없이 문서 상세의 ‘추출된 할 일’에서 직접 추가할 수 있어요. 새 문서는 ‘새 문서 등록’에서 파일이나 원문을 요약하고 할 일을 확인한 뒤 ‘분석 결과 저장’을 누르면 돼요. 채팅에서 자동 등록됐다고 말하지 마세요. 단순 조회에는 이 안내를 붙이지 마세요.
+먼저 질문 의도를 판단하세요. 아래 문서 관련 지침은 문서나 일정 질문에만 적용합니다.
 일상 대화나 일반 지식 질문에는 질문 자체에 친근하고 간결하게 답하세요. 관련성이 높을 때만 실제 미완료 할 일 하나를 가볍게 제안하세요.
 질문과 직접 관련된 미완료 작업이 없다면 답변만 하고 끝내세요. 남은 일정이나 할 일이 있는지 묻는 후속 질문은 금지합니다. 예를 들어 무지개의 원리를 물으면 과학 설명만 하세요. 실시간 정보는 추측하지 마세요. 일반 대화에서는 excerpt는 빈 문자열, suggestions는 빈 배열입니다.\n`;
 
@@ -254,6 +269,8 @@ export async function askWorkspace(docs, scope, question, history = [], fetchImp
   }[scope];
   if (typeof mode !== "string") throw new AnalysisError(400, "INVALID_SCOPE", "화면을 확인하세요.");
   if (scope === "empty") docs = [];
+  const help = taskRegistrationHelp(question, docs.length > 0);
+  if (help) return { answer: help, excerpt: "", suggestions: [] };
   const weather = await weatherReply(question, history, docs, fetchImpl);
   if (weather) return weather;
   const documents = docs.map(d => ({
@@ -299,6 +316,8 @@ export function verifiedExcerpts(content, quotes) {
 
 export async function askDocument(doc, question, history = [], fetchImpl = fetch) {
   validateChat(question, history);
+  const help = taskRegistrationHelp(question, true);
+  if (help) return { answer: help, excerpts: [], suggestions: [] };
   const weather = await weatherReply(question, history, [doc], fetchImpl);
   if (weather) return weather;
   const context = JSON.stringify({

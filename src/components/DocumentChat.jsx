@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const modes = {
-  empty: ["시작하기", "문서가 없어도 자유롭게 질문해 보세요.", "첫 문서는 어떻게 등록해?", "요약 길이는 어떻게 바꿔?", "할 일은 어디서 확인해?"],
+  empty: ["시작하기", "어떤 게 궁금하세요? 편하게 물어보세요!", "첫 문서는 어떻게 등록해?", "요약 길이는 어떻게 바꿔?", "할 일은 어떻게 등록해?"],
   dashboard: ["전체 공지", "어떤 공지를 먼저 확인할까요?", "가장 중요한 공지 3개와 이유는?", "이번 주 마감 일정 정리해 줘", "오늘 가장 먼저 할 일은?"],
   tasks: ["전체 할 일", "남은 일을 언제 처리할지 정해 볼까요?", "미완료 작업을 기한순으로 정리해 줘", "기한이 지난 일은?", "오늘 할 일과 나중에 할 일을 나눠 줘"],
   list: ["모든 문서 비교", "어떤 문서를 찾고 있나요?", "비슷한 공지끼리 묶어 줘", "제출 서류가 있는 문서는?", "문서별 핵심 내용을 한 줄씩 알려 줘"],
@@ -59,7 +59,7 @@ function DocumentChat({ ask, save, tasks, active, mode }) {
     const question = text.trim();
     if (!question || busy) return;
     if (/^(?:안녕(?:하세요|하십니까|하세용|해|하셔요)?|반가워요?|반갑습니다|하이|ㅎㅇ|hello|hi)[\s.!?~ㅋㅎ^👋😊]*$/iu.test(question)) {
-      setTurns(old => [...old, { question, answer: "안녕하세요! 무엇을 도와드릴까요?", suggestions: [] }]);
+      setTurns(old => [...old, { question, answer: "안녕하세요! 오늘은 어떤 게 궁금하세요?", suggestions: [] }]);
       setDraft("");
       setError("");
       return;

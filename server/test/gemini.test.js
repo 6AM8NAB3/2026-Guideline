@@ -229,3 +229,14 @@ test("첫 문서 등록 전 채팅에는 저장된 문서를 전송하지 않는
     assert.match(reply.answer, /새 문서 등록/);
   }
 });
+
+test("할 일 등록 안내는 처음 쓰는 사람과 이미 요약한 사람을 구분한다", async () => {
+  const { askWorkspace, askDocument } = await import("../ai/gemini.js");
+  const offline = () => assert.fail("등록 방법에는 외부 호출이 필요하지 않음");
+  const first = await askWorkspace([], "empty", "내일 과제 제출을 할 일로 등록해 줘", [], offline);
+  assert.match(first.answer, /먼저 문서를 요약/);
+  assert.match(first.answer, /분석 결과 저장/);
+  const saved = await askDocument({}, "할일 추가 어떻게 해?", [], offline);
+  assert.match(saved.answer, /이미 요약해 둔 문서/);
+  assert.deepEqual(saved.suggestions, []);
+});
