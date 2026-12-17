@@ -265,3 +265,17 @@ test("요약이 실패하면 진행 중인 할 일 요청도 중단한다", asyn
   }), { code: "AI_CONFIGURATION" });
   assert.equal(pending.aborted, true);
 });
+
+test("요약 시간 초과 시 원문 발췌와 완료된 할 일을 함께 제공한다", async () => {
+  const content = "캠프 안내\n신청 마감 12월 23일\n신청서 제출\n준비물 노트북";
+  const result = await analyzeWithGemini(content, "3줄", {
+    fetchImpl: async (_, request) => {
+      if (JSON.parse(request.body).generationConfig.responseSchema.properties.summary)
+        throw new DOMException("timeout", "TimeoutError");
+      return geminiResponse({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(sampleAnalysis) }] } }] });
+    },
+  });
+  assert.equal(result.model, "extractive");
+  assert.equal(result.summary, "신청 마감 12월 23일\n신청서 제출\n준비물 노트북");
+  assert.match(result.tasks[0].title, /신청서/);
+});

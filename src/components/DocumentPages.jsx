@@ -56,7 +56,7 @@ function Assistant({ document, analyze, applyAnalysis, defaultLength }) {
     </div>
     {preview && <div className="review-sheet" aria-live="polite">
       <section>
-        <h4>요약 미리보기</h4>
+        <h4>{preview.model === "extractive" ? "AI 응답 지연 · 원문 발췌 초안" : "요약 미리보기"}</h4>
         <ol>{preview.summary.split("\n").filter(Boolean).map((line,i) => <li key={i}>{line}</li>)}</ol>
       </section>
       <section>
@@ -126,7 +126,7 @@ export function DocumentCreatePage({
           <label className="wide file-upload">
             <span>요약할 문서 파일</span>
             <input type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.htm" onChange={onFileChange} disabled={isAnalyzingFile} />
-            <small>{isAnalyzingFile ? "문서를 읽고 요약하는 중입니다…" : documentForm.analysisId ? `분석 완료 · ${documentForm.source}` : "PDF, DOCX, TXT, MD, CSV, JSON, HTML 파일 (최대 10MB)"}</small>
+            <small>{isAnalyzingFile ? "문서를 읽고 요약하는 중입니다…" : documentForm.analysisId ? `파일 확인 완료 · ${documentForm.source}` : "PDF, DOCX, TXT, MD, CSV, JSON, HTML 파일 (최대 10MB)"}</small>
           </label>
         ) : (
           <>
@@ -148,7 +148,12 @@ export function DocumentCreatePage({
         </div>
         {documentForm.analysisId && (
           <section className="analysis-preview" aria-label="AI 분석 결과 미리보기">
-            <h2>AI 분석 결과 확인 및 수정</h2>
+            <h2>{documentForm.model === "extractive" ? "원문 발췌 초안" : "AI 분석 결과 확인 및 수정"}</h2>
+            {documentForm.model === "extractive" && (
+              <p role="status">AI 응답이 늦어 원문에서 문장을 골랐어요. 마감일과 내용을 확인한 뒤 저장할 수 있어요.
+                <button type="button" onClick={onRetryAnalysis}>AI 요약 다시 시도</button>
+              </p>
+            )}
             <PriorityPicker value={documentForm.priority} reason={documentForm.priorityReason}
               suggested={documentForm.suggestedPriority} onChange={v => onFormChange("priority",v)} />
             <div className="summary-box">

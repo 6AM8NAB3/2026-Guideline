@@ -125,6 +125,26 @@ function recoverTasks(content, partial = false) {
   return [...found.values()];
 }
 
+// Gemini가 지연되면 원문 문장만 발췌한다. 날짜나 중요도는 추측하지 않는다.
+function excerptOverview(content, lines) {
+  const terms = ["마감", "제출", "가져오", "지참", "대상", "일정", "장소", "준비물", "신청"];
+  const sentences = [...new Set(content.split(/\n+|(?<=[.!?])\s+/)
+    .map(line => line.trim()).filter(Boolean))];
+  const selected = [];
+  for (const term of terms) {
+    const match = sentences.find(line => line.includes(term) && !selected.includes(line));
+    if (match) selected.push(match);
+    if (selected.length === lines) break;
+  }
+  for (const line of sentences) {
+    if (selected.length === lines) break;
+    if (!selected.includes(line)) selected.push(line);
+  }
+  const summary = selected.map(line => line.length > 500 ? line.slice(0, 499) + "…" : line);
+  const keywords = terms.filter(term => summary.some(line => line.includes(term) && term !== "가져오"));
+  return { summary, keywords: keywords.length ? keywords.slice(0, 5) : ["원문 발췌"] };
+}
+
 export async function analyzeWithGemini(content, summaryLength = "3줄", { fetchImpl = fetch, autoPriority = true } = {}) {
   if (!config.geminiApiKey) throw new AnalysisError(503, "AI_KEY_MISSING", "서버의 Gemini API 키 설정을 확인하세요.");
   const lines = SUMMARY_LENGTHS.includes(summaryLength) ? parseInt(summaryLength, 10) : 0;
@@ -151,9 +171,15 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
     controller.signal, AbortSignal.timeout(Math.min(config.timeoutMs, ms)),
   ]);
   let overview, checklist;
+  let isExcerpt = false;
   try {
     [overview, checklist] = await Promise.all([
-      generate(content, MAX_LINES, summaryPrompt, fetchImpl, autoPriority, budget(20000)),
+      generate(content, MAX_LINES, summaryPrompt, fetchImpl, autoPriority, budget(20000))
+        .catch(error => {
+          if (!["AI_TIMEOUT", "AI_BUSY"].includes(error.code)) throw error;
+          isExcerpt = true;
+          return excerptOverview(content, lines);
+        }),
       generate(content, null, taskPrompt, fetchImpl, false, budget(12000)).catch(error => {
         if (!["AI_BUSY", "AI_TIMEOUT", "AI_UNAVAILABLE", "AI_UPSTREAM_ERROR"].includes(error.code)) throw error;
         return { tasks: [] }; // recoverTasks에서 원문을 검사한다.
@@ -194,7 +220,7 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
   const level = autoPriority ? ["낮음","보통","높음"].indexOf(overview.priority) : -1;
   return { ...analysis, priority: level < 0 ? 1 : level,
     priorityReason: level >= 0 && typeof overview.priorityReason === "string" ? overview.priorityReason.trim().slice(0,120) : "",
-    deadline: sourceDeadline(content, overview.deadline), model: config.geminiModel, summaryLength };
+    deadline: sourceDeadline(content, overview.deadline), model: isExcerpt ? "extractive" : config.geminiModel, summaryLength };
 }
 
 async function generate(content, lines, instruction, fetchImpl, autoPriority = false, signal) {
