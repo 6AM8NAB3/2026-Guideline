@@ -247,11 +247,13 @@ const conversation = `먼저 질문 의도를 판단하세요. 아래 문서 관
 export async function askWorkspace(docs, scope, question, history = [], fetchImpl = fetch) {
   validateChat(question, history);
   const mode = {
+    empty: "요약바다 사용법을 안내하세요. 새 문서 등록에서 파일을 첨부하거나 원문을 직접 입력하고 요약 길이(기본 3줄, 3~10줄)를 선택한 뒤 분석 결과를 저장합니다. 할 일은 문서 상세와 전체 할 일에서 확인합니다. 문서나 일정을 지어내지 마세요.",
     dashboard: "전체 공지 중 중요도, 마감 임박도, 남은 일을 비교해 우선순위를 정하고 각 이유와 다음 행동을 알려주세요.",
     tasks: "문서별 할 일을 비교하고 실제 할 일 기한을 우선해 실행 순서를 정하세요. 완료 항목은 남은 일에서 빼세요.",
     list: "문서 제목, 요약, 키워드를 비교해 질문과 관련된 공지를 찾고 차이를 설명하세요. 전체 원문은 제공되지 않습니다.",
   }[scope];
   if (typeof mode !== "string") throw new AnalysisError(400, "INVALID_SCOPE", "화면을 확인하세요.");
+  if (scope === "empty") docs = [];
   const weather = await weatherReply(question, history, docs, fetchImpl);
   if (weather) return weather;
   const documents = docs.map(d => ({

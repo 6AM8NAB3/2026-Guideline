@@ -717,7 +717,7 @@ function App() {
         )}
       </main>
       {!["trash", "settings"].includes(page) && <FloatingChat page={page}
-        askAll={(question, history) => askWorkspace(token, page, question, history)}
+        askAll={(question, history, scope = page) => askWorkspace(token, scope, question, history)}
         documents={documents} currentId={page === "detail" ? selectedDocument?.id : null}
         ask={(id, question, history) => askDocument(token, id, question, history)}
         save={async (id, title) => {

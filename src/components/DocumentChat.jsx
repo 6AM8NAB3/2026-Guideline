@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const modes = {
+  empty: ["시작하기", "문서가 없어도 자유롭게 질문해 보세요.", "첫 문서는 어떻게 등록해?", "요약 길이는 어떻게 바꿔?", "할 일은 어디서 확인해?"],
   dashboard: ["전체 공지", "어떤 공지를 먼저 확인할까요?", "가장 중요한 공지 3개와 이유는?", "이번 주 마감 일정 정리해 줘", "오늘 가장 먼저 할 일은?"],
   tasks: ["전체 할 일", "남은 일을 언제 처리할지 정해 볼까요?", "미완료 작업을 기한순으로 정리해 줘", "기한이 지난 일은?", "오늘 할 일과 나중에 할 일을 나눠 줘"],
   list: ["모든 문서 비교", "어떤 문서를 찾고 있나요?", "비슷한 공지끼리 묶어 줘", "제출 서류가 있는 문서는?", "문서별 핵심 내용을 한 줄씩 알려 줘"],
@@ -107,7 +108,7 @@ function DocumentChat({ ask, save, tasks, active, mode }) {
             e.preventDefault();
             send(draft);
           }
-        }} aria-label="문서에 질문하기" maxLength={1000} value={draft} disabled={!!busy}
+        }} aria-label={mode === "empty" ? "AI에 질문하기" : "문서에 질문하기"} maxLength={1000} value={draft} disabled={!!busy}
         onChange={e => setDraft(e.target.value)} placeholder={greeting} />
       <button disabled={!!busy || !draft.trim()}>질문하기</button>
     </form>
@@ -126,7 +127,7 @@ export default function FloatingChat({ documents, currentId, ask, save, page, as
   const panel = useRef(null);
   const chosen = documents.some(d => d.id === selected) ? selected : null;
   const id = currentId ?? (page === "list" ? chosen : page === "create" ? chosen ?? documents[0]?.id : null);
-  const mode = page === "list" && id ? "detail" : page;
+  const mode = !documents.length ? "empty" : page === "list" && id ? "detail" : page;
   const session = page + "-" + (id ?? "all");
 
   function close() {
@@ -147,15 +148,17 @@ export default function FloatingChat({ documents, currentId, ask, save, page, as
   return <aside className="chat-dock" aria-label="문서 AI">
     <div ref={panel} id="chat-panel" role="dialog" aria-label="요약바다 AI" hidden={!open}>
       <div className="chat-heading"><strong>요약바다 AI · {modes[mode][0]}</strong>
-        {!!documents.length && <button type="button" className="chat-help" aria-label="Gemini 전송 정보" aria-expanded={help}
+        <button type="button" className="chat-help" aria-label="Gemini 전송 정보" aria-expanded={help}
           aria-controls="chat-info" onClick={() => setHelp(!help)} onBlur={() => setHelp(false)}
           onKeyDown={e => {
             if (help && e.key === "Escape") { e.stopPropagation(); setHelp(false); }
-          }}>?</button>}
-        <div id="chat-info" hidden={!help}><small>질문할 때 {id != null ? "선택한 문서 원문과 할 일" : mode === "tasks" ? "전체 문서 제목과 마감일, 중요도, 할 일" : "전체 문서 제목과 요약, 중요도, 기한, 할 일"} 및 최근 대화 6건을 Gemini에 보냅니다. 현재 날씨 조회 시에는 도시 좌표만 Open-Meteo에 보냅니다.</small></div>
+          }}>?</button>
+        <div id="chat-info" hidden={!help}><small>질문할 때 {mode === "empty" ? "현재 질문" : id != null ? "선택한 문서 원문과 할 일" : mode === "tasks" ? "전체 문서 제목과 마감일, 중요도, 할 일" : "전체 문서 제목과 요약, 중요도, 기한, 할 일"} 및 최근 대화 6건을 Gemini에 보냅니다. 현재 날씨 조회 시에는 도시 좌표만 Open-Meteo에 보냅니다.</small></div>
         <button aria-label="채팅 닫기" onClick={close}>×</button>
       </div>
-      {!documents.length ? <p>문서를 등록하면 요약과 할 일에 대해 질문할 수 있어요.</p> : <>
+      {!documents.length ? <div className="chat-session" key="empty">
+        <DocumentChat active={open} mode="empty" ask={(q,h) => askAll(q,h,"empty")} tasks={[]} />
+      </div> : <>
         {["list","detail","create"].includes(page) && <select aria-label="질문할 문서" value={id ?? ""} disabled={page === "detail"}
           onChange={e => {
             setVisited(old => [...new Set([...old, id])]);

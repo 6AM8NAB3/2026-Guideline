@@ -217,3 +217,15 @@ test("제출 외에 독립적인 PDF 준비를 보완하고, 선택·주최 측 
   tasks.push({title:"PDF 발표자료 준비하기",dueDate:null,sourceExcerpt:null});
   assert.equal((await analyzeWithGemini(content,"3줄",{fetchImpl:fake})).tasks.length,2);
 });
+
+test("첫 문서 등록 전 채팅에는 저장된 문서를 전송하지 않는다", async () => {
+  const { askWorkspace } = await import("../ai/gemini.js");
+  for (const docs of [[], [{ title: "비공개", tasks: [] }]]) {
+    const reply = await askWorkspace(docs, "empty", "첫 문서는 어떻게 등록해?", [], async (_, options) => {
+      const context = JSON.parse(JSON.parse(options.body).contents[0].parts[0].text);
+      assert.deepEqual(context.documents, []);
+      return geminiResponse({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ answer: "새 문서 등록을 눌러 주세요." }) }] } }] });
+    });
+    assert.match(reply.answer, /새 문서 등록/);
+  }
+});
