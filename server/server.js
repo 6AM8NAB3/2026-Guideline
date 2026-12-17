@@ -383,7 +383,7 @@ app.patch("/tasks/:id", authenticate, asyncHandler(async (req, res) => {
   if (focusToday !== undefined && typeof focusToday !== "boolean") throw badRequest("오늘 할 일 선택값을 확인하세요.");
   if (title !== undefined && !title.trim()) throw badRequest("할 일 제목을 입력하세요.");
   const doneValue = typeof isDone === "boolean" ? Number(isDone) : null;
-  await run("UPDATE tasks SET title = COALESCE(?, title), due_date = COALESCE(?, due_date), is_done = COALESCE(?, is_done), focus_date = CASE WHEN ? THEN ? ELSE focus_date END WHERE id = ?", [title, dueDate, doneValue, Number(focusToday !== undefined), focusToday ? today() : null, id]);
+  await run("UPDATE tasks SET title = COALESCE(?, title), due_date = CASE WHEN ? THEN ? ELSE due_date END, is_done = COALESCE(?, is_done), focus_date = CASE WHEN ? THEN ? ELSE focus_date END WHERE id = ?", [title?.trim(), Number(dueDate !== undefined), dueDate || null, doneValue, Number(focusToday !== undefined), focusToday ? today() : null, id]);
   res.json(formatTask(await findOwnedTask(id, req.user.id)));
 }));
 app.delete("/tasks/:id", authenticate, asyncHandler(async (req, res) => {

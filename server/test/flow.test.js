@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {once} from "node:events";
+import {execFileSync} from "node:child_process";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+test("가입·로그인, 공지 저장, 할 일 수정, 휴지통 복구 및 계정 분리", async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"yoyak-flow-"));
+  Object.assign(process.env,{DB_PATH:join(dir,"flow.db"),BIND_HOST:"127.0.0.1",JWT_SECRET:"temporary-local-flow-test",GEMINI_API_KEY:"test"});
+  execFileSync(process.execPath,["init-db.js"],{cwd:new URL("../",import.meta.url)});
+  const {db}=await import("../db.js");
+  const {startServer}=await import("../server.js");
+  const server=await startServer(0);
+  t.after(()=>{server.close();db.close(()=>rmSync(dir,{recursive:true,force:true}));});
+  if(!server.listening)await once(server,"listening");
+  const send=globalThis.fetch;
+  t.mock.method(globalThis,"fetch",async()=>Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({summary:["신청서를 제출합니다."],keywords:["신청서"],tasks:[],priority:"높음",priorityReason:"필수입니다."})}]}}]}));
+  let token="";
+  async function request(method,path,body,status=200){
+    const headers={};
+    if(token)headers.Authorization="Bearer "+token;
+    if(body)headers["Content-Type"]="application/json";
+    const res=await send("http://127.0.0.1:"+server.address().port+path,{method,headers,body:JSON.stringify(body)});
+    assert.equal(res.status,status,method+" "+path+" got "+res.status);
+    if(status!==204)return res.json();
+  }
+  await request("GET","/documents",undefined,401);
+  const user={name:"테스트",email:"sample@example.invalid",password:"example-only-123"};
+  await request("POST","/auth/register",user,201);
+  await request("POST","/auth/register",user,409);
+  await request("POST","/auth/login",{...user,password:"wrong"},401);
+  token=(await request("POST","/auth/login",user)).token;
+  const owner=token;
+  const {analysisId}=await request("POST","/documents/analyze-text",{content:"전교생은 신청서를 제출해야 합니다."});
+  const input={analysisId,title:"테스트 공지",deadline:"2027-01-01"};
+  const doc=await request("POST","/documents",input,201);
+  assert.equal((await request("POST","/documents",input)).id,doc.id);
+  const url="/documents/"+doc.id;
+  assert.equal((await request("PATCH",url,{title:"수정 공지"})).title,"수정 공지");
+  const task=await request("POST",url+"/tasks",{title:"신청",dueDate:"2027-01-01"},201);
+  const path="/tasks/"+task.id;
+  await request("PATCH",path,{dueDate:"2027-02-30"},400);
+  const other={...user,email:"other@example.invalid"};
+  await request("POST","/auth/register",other,201);
+  token=(await request("POST","/auth/login",other)).token;
+  await request("GET",url,undefined,404);
+  await request("DELETE",url,undefined,404);
+  token=owner;
+  await request("DELETE",url,undefined,204);
+  await request("GET",url,undefined,404);
+  await request("POST",url+"/restore",undefined,204);
+  assert.equal((await request("GET",url)).title,"수정 공지");
+  assert.equal((await request("PATCH",path,{isDone:true})).dueDate,"2027-01-01");
+  await request("PATCH",path,{title:"   "},400);
+  assert.equal((await request("PATCH",path,{dueDate:null})).dueDate,null);
+});
