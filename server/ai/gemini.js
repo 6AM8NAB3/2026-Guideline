@@ -92,7 +92,8 @@ function asAction(text) {
     .replace(/(제출|신청|등록|첨부|확인|준비|지참|서명|작성|납부|출력|업로드|참석|회신)(?:하세요|하십시오|해야 합니다|해 주세요|하기|할 것| 필수)?[.!]?$/, "$1하기");
 }
 
-function recoverTasks(content) {
+// 제출 항목이 이미 있어도 별도의 준비·지참 의무를 원문에서 보완한다.
+function recoverTasks(content, partial = false) {
   const found = new Map();
   const checklist = /체크\s*리스트|점검표|확인표|[□☐]|(?:했는가\?.*){2}/s.test(content);
   for (const raw of content.split(/\n|(?<=[!?])|(?<![0-9]\.)(?<=\.)\s+|(?=[□☐])/)) {
@@ -102,14 +103,21 @@ function recoverTasks(content) {
         /오류|수정|분실|재출력|누락|잘못|완료|취소|불필요|선택|담당자|교사(?:가|는)|하지|금지|필요 없|생략|면제|경우|가능|예시|마감됨/.test(sourceExcerpt)) continue;
     const item = sourceExcerpt.replace(/^[□☐·]\s*/, "");
     if (/^[✓☑]/.test(item) || /^(유형|구분|항목|내용).*확인$/.test(item)) continue;
-    let title = asAction(item);
+    const preparation = /(?:준비|지참)(?:합니다|한다|하세요|하십시오|해야\s*합니다|해\s*주세요|하기|할 것|\s*필수)?[.!]?$/.test(item);
+    const supplies = item.match(/^준비물\s*[:：]\s*(.+?)[.]?$/);
+    if (partial && !preparation && !supplies) continue;
+    if ((preparation || supplies) && /학교에서|학교가|학교는|주최|운영진|선생님|주관|제공|희망자|원하시면|이미 |권장|없음|준비 중|예정/.test(item)) continue;
+    let title = supplies ? supplies[1] + " 준비하기" : asAction(item.replace(/(준비|지참)(?:합니다|한다)[.!]?$/, "$1하기"));
+    title = title.replace(/^(.+?)(은|는)\s+([A-Za-z0-9]+)\s*형식으로 준비하기$/, "$1 $3 형식으로 준비하기");
     if (checklist && /[?？]$/.test(item)) {
       const action = item.match(/^(.+?(?:제출|신청|첨부|출력|작성|서명|준비|확인|등록|지참|납부|업로드|회신|발급))(?:했|하였|했었)는가[?？]$/);
       if (action) title = action[1] + "하기";
       else if (/일치하는가[?？]$/.test(item)) title = item.slice(0, -4) + "하는지 확인하기";
     }
     if (/하기$/.test(title) && !/^(제출|확인|준비)하기$/.test(title)) {
-      found.set(title, {title, sourceExcerpt, dueDate:null, isDone:false});
+      const date = item.match(/(\d{4})[년./-]\s*(\d{1,2})[월./-]\s*(\d{1,2})일?\s*까지/);
+      const dueDate = date && sourceDeadline(item, [date[1],date[2].padStart(2,"0"),date[3].padStart(2,"0")].join("-"));
+      found.set(title, {title, sourceExcerpt, dueDate:dueDate || null, isDone:false});
     }
     if (found.size === 3) break;
   }
@@ -134,6 +142,7 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
 
   const taskPrompt = rules + `
 체크리스트의 ‘출력했는가?’, ‘확인했는가?’, ‘일치하는가?’는 완료 보고가 아니라 독자가 점검해야 하는 일입니다. 표에서 공통 필수 항목부터 찾아 구체적인 행동으로 바꾸세요.\n원문 전체에서 필수 행동만 중요도와 시급성 순으로 보통 1~3개, 서로 다른 주요 일정이 많을 때만 최대 ${TASK_LIMIT}개 추출하세요. 없으면 빈 배열을 반환하세요.
+신청과 별개로 발표 자료 준비, 준비물 지참 등 독립적으로 완료해야 할 일은 기한이 없어도 별도 항목으로 포함하세요. 예를 들어 ‘발표 자료는 PDF 형식으로 준비합니다’는 ‘발표 자료 PDF 형식으로 준비하기’입니다. 준비물에 신청 마감일이나 행사일을 임의로 붙이지 마세요.
 같은 제출처와 기한의 서류들은 하나로 묶고 서명, 사진 첨부, 출력 등 세부 준비 단계는 별도 항목으로 만들지 마세요. 서로 다른 기한은 구분하세요. title은 ‘입학원서와 증빙서류 제출하기’처럼 짧게 ‘하기’로 끝내세요. sourceExcerpt는 근거가 되는 원문 구절을 그대로 인용하세요. dueDate는 연·월·일이 모두 명시된 경우만 YYYY-MM-DD, 그 외에는 null입니다.`;
   const [overview, checklist] = await Promise.all([
     generate(content, MAX_LINES, summaryPrompt, fetchImpl, autoPriority),
@@ -152,7 +161,18 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
   analysis.tasks = analysis.tasks.filter(task =>
     !/(오류|잘못 입력|오기재|수정할 경우|수정 시).*(재출력|다시 출력|재제출)/.test(task.sourceExcerpt + " " + task.title)
   ).map(task => ({ ...task, title: asAction(task.title) }));
-  if (!analysis.tasks.length) analysis.tasks = recoverTasks(content);
+  const compact = text => text.toLowerCase().replace(/\s+/g, "");
+  const recovered = recoverTasks(content, analysis.tasks.length > 0);
+  for (const task of recovered) {
+    if (analysis.tasks.length >= 3) break;
+    const subject = compact(task.title).replace(/(?:준비|지참)하기$/, "")
+      .replace(/[을를은는]?[a-z0-9]+형식으로$/, "").replace(/[을를은는]$/, "");
+    const duplicate = analysis.tasks.some(existing =>
+      compact(existing.title) === compact(task.title) ||
+      (subject.length >= 2 && /준비|지참|챙기|가져오/.test(existing.title) &&
+        compact(existing.title + " " + existing.sourceExcerpt).includes(subject)));
+    if (!duplicate) analysis.tasks.push(task);
+  }
   analysis.tasks = [...new Map(analysis.tasks.map(t => [t.title, t])).values()].slice(0, TASK_LIMIT);
   const level = autoPriority ? ["낮음","보통","높음"].indexOf(overview.priority) : -1;
   return { ...analysis, priority: level < 0 ? 1 : level,

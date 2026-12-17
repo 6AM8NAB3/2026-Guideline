@@ -203,3 +203,17 @@ test("원문 근거는 PDF 공백 차이를 허용하고 중복과 없는 문장
   assert.deepEqual(verifiedExcerpts("기한\n금요일까지 제출. "+long,
     [long,"금요일까지","기한 금요일까지 제출.","없는 문장",long]), ["기한\n금요일까지 제출.",long]);
 });
+
+test("제출 외에 독립적인 PDF 준비를 보완하고, 선택·주최 측 업무와 중복은 제외한다",async()=>{
+  const content="신청서와 보호자 동의서를 제출해야 합니다. 발표 자료는 PDF 형식으로 준비합니다. 학교에서 간식을 준비합니다. 개인 물병은 선택 지참입니다.";
+  const tasks=[{title:"신청서와 보호자 동의서 제출하기",dueDate:null,sourceExcerpt:"신청서와 보호자 동의서를 제출해야 합니다."}];
+  const fake=async()=>geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({tasks,summary:["신청 안내입니다."],keywords:["신청"]})}]}}]});
+  for(const length of ["3줄","10줄"]){
+    const result=await analyzeWithGemini(content,length,{fetchImpl:fake});
+    assert.deepEqual(result.tasks.map(t=>t.title),[tasks[0].title,"발표 자료 PDF 형식으로 준비하기"]);
+    assert.equal(result.tasks[1].dueDate,null);
+    assert.equal(result.tasks[1].sourceExcerpt,"발표 자료는 PDF 형식으로 준비합니다.");
+  }
+  tasks.push({title:"PDF 발표자료 준비하기",dueDate:null,sourceExcerpt:null});
+  assert.equal((await analyzeWithGemini(content,"3줄",{fetchImpl:fake})).tasks.length,2);
+});
