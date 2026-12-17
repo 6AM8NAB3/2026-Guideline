@@ -6,7 +6,7 @@
 .today-row + .today-row {border-top:1px solid #ecefeb}
 .all-tasks .today-row .all-task-row {flex:1;min-width:0;border:0;overflow-wrap:anywhere}
 .all-tasks .today-row button {border:1px solid #dce1dc;font-size:13px}
-.all-tasks .today-row button[aria-pressed=true] {background:#353a37;color:white;border-color:#353a37}
+.all-tasks .today-row button[aria-pressed=true] {background:var(--ui-strong);color:white;border-color:var(--ui-strong)}
 .all-tasks .today-row button:hover {border-color:#676f69}
 .dashboard-page .today-panel {margin:16px 0;min-height:0}
 .today-panel .dashboard-panel-heading {margin-bottom:0;flex-wrap:wrap;gap:10px}

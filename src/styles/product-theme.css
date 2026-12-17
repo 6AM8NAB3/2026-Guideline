@@ -1,56 +1,56 @@
 /* 앱 화면 전반의 색상, 카드, 버튼 테마와 반응형 화면 설정 */
 body, .workspace {
-  background: #f6f7fa;
-  color: #172448;
+  background: var(--ui-soft);
+  color: var(--ui-ink);
 }
 .logo, .back-button {
-  color: #273e9a;
+  color: var(--ui-accent);
 }
 .sidebar nav button {
-  color: #626e8a;
+  color: var(--ui-muted);
 }
 .sidebar nav button:hover, .logout:hover {
-  background: #f1f3fb;
+  background: var(--ui-canvas);
 }
 .sidebar nav .active {
-  background: #eceffd;
-  color: #344fae;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
 }
 .sidebar .new-doc {
-  color: #344fae;
-  border-color: #c9d0ee;
+  color: var(--ui-accent);
+  border-color: var(--ui-edge);
 }
 .stats strong {
-  color: #344fae;
+  color: var(--ui-accent);
 }
 .stats div, .document-list, .detail-panel, .all-task-card, .document-create-panel {
-  border-color: #e5e8f0;
+  border-color: var(--ui-line);
 }
 .document-card.active {
-  border-color: #aeb9ea;
-  background: #f7f8fe;
+  border-color: var(--ui-edge);
+  background: var(--ui-soft);
 }
 .file-type {
-  background: #eef1fc;
-  color: #5468b3;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
 }
 .keywords span {
-  background: #eef0fc;
-  color: #4a5ca7;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
 }
 .task-actions button, .add-task button, .form-actions button[type="submit"], .login-form > button:not(.auth-link) {
-  background: #344fae;
-  border-color: #344fae;
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
 }
 .task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover {
-  background: #273e95;
+  background: var(--ui-strong);
 }
 .file-upload {
   background: #f7f8fd;
-  border-color: #b8c2e8;
+  border-color: var(--ui-edge);
 }
 .input-mode-options button.active {
-  color: #344fae;
+  color: var(--ui-accent);
 }
 @media (max-width: 900px) {
   .sidebar {
@@ -69,7 +69,7 @@ body, .workspace {
   padding: 8px 0 12px;
 }
 .dashboard-eyebrow {
-  color: #6578c2;
+  color: var(--ui-muted);
   font-size: 12px;
   font-weight: 750;
   letter-spacing: .1em;
@@ -77,13 +77,13 @@ body, .workspace {
 }
 .dashboard-heading h1, .document-list-heading h1 {
   margin: 9px 0 6px;
-  color: #17234f;
+  color: var(--ui-ink);
   font-size: clamp(26px, 3vw, 34px);
   letter-spacing: -.05em;
 }
 .dashboard-heading p, .document-list-heading p {
   margin: 0;
-  color: #748097;
+  color: var(--ui-muted);
   font-size: 14px;
 }
 .primary-action {
@@ -91,13 +91,13 @@ body, .workspace {
   border: 0;
   border-radius: 8px;
   padding: 12px 17px;
-  background: #344fae;
+  background: var(--ui-accent);
   color: white;
   font-weight: 700;
   cursor: pointer;
 }
 .primary-action:hover {
-  background: #273e95;
+  background: var(--ui-strong);
 }
 .dashboard-grid {
   display: grid;
@@ -108,7 +108,7 @@ body, .workspace {
 .dashboard-panel {
   min-width: 0;
   padding: 24px;
-  border: 1px solid #e5e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 13px;
   background: #fff;
   box-shadow: 0 2px 8px rgb(25 48 38 / 3%);
@@ -122,13 +122,13 @@ body, .workspace {
 }
 .dashboard-panel-heading h2 {
   margin: 0;
-  color: #263354;
+  color: var(--ui-strong);
   font-size: 18px;
   letter-spacing: -.03em;
 }
 .dashboard-panel-heading p {
   margin: 5px 0 0;
-  color: #8790a4;
+  color: var(--ui-muted);
   font-size: 12px;
 }
 .dashboard-panel-heading button {
@@ -136,7 +136,7 @@ body, .workspace {
   border: 0;
   padding: 5px 0;
   background: transparent;
-  color: #4359ad;
+  color: var(--ui-accent);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -150,7 +150,7 @@ body, .workspace {
   align-items: center;
   gap: 14px;
   min-height: 66px;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid var(--ui-tint);
 }
 .dashboard-task-main {
   min-width: 0;
@@ -164,7 +164,7 @@ body, .workspace {
 }
 .dashboard-task-main strong {
   overflow: hidden;
-  color: #303d5c;
+  color: var(--ui-strong);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -177,7 +177,7 @@ body, .workspace {
   white-space: nowrap;
 }
 .dashboard-task-date {
-  color: #78839a;
+  color: var(--ui-muted);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -187,7 +187,7 @@ body, .workspace {
 .dashboard-empty {
   margin: 0;
   padding: 25px 0;
-  color: #8790a4;
+  color: var(--ui-muted);
   font-size: 13px;
 }
 .dashboard-recent-list {
@@ -274,7 +274,7 @@ body, .workspace {
   color: #303532;
 }
 .document-list h1, .all-tasks h1, .dashboard-heading h1, .document-list-heading h1 {
-  color: #252927;
+  color: var(--ui-ink);
 }
 .dashboard-eyebrow, .tutorial-eyebrow {
   color: #747b77;
@@ -283,12 +283,12 @@ body, .workspace {
   color: #424845;
 }
 .primary-action, .task-actions button, .add-task button, .form-actions button[type="submit"], .login-form > button:not(.auth-link), .tutorial-next {
-  background: #353a37;
-  border-color: #353a37;
+  background: var(--ui-strong);
+  border-color: var(--ui-strong);
   color: #fff;
 }
 .primary-action:hover, .task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover, .tutorial-next:hover {
-  background: #202422;
+  background: var(--ui-ink);
 }
 .document-card.active {
   border-color: #aeb4b0;
@@ -315,7 +315,7 @@ body, .workspace {
   border-color: #454b47;
 }
 .input-mode-options button.active {
-  color: #303633;
+  color: var(--ui-strong);
 }
 .file-upload {
   background: #f7f8f7;
@@ -325,16 +325,16 @@ body, .workspace {
   color: #505753;
 }
 .login-form > button:not(.auth-link) {
-  background: #353a37;
+  background: var(--ui-strong);
 }
 .tutorial-header > strong, .tutorial-hero h1, .tutorial-intro h2, .tutorial-section-heading h2 {
   color: #242927;
 }
 .tutorial-overview span, .tutorial-step-number, .tutorial-progress span.current {
-  color: #777e79;
+  color: var(--ui-muted);
 }
 .tutorial-overview, .tutorial-step-card, .tutorial-feature-grid article {
-  border-color: #e3e6e3;
+  border-color: var(--ui-line);
   box-shadow: 0 5px 18px rgb(25 30 27 / 5%);
 }
 .tutorial-step-card.current {
@@ -349,7 +349,7 @@ body, .workspace {
   color: #555d58;
 }
 .tutorial-progress span {
-  background: #e2e5e2;
+  background: var(--ui-line);
 }
 .tutorial-progress span.current {
   background: #4a504c;
@@ -361,7 +361,7 @@ body, .workspace {
   color: #2c302e;
 }
 .dashboard-panel-heading p, .dashboard-task-main small, .dashboard-task-date, .dashboard-empty {
-  color: #737a76;
+  color: var(--ui-muted);
 }
 .dashboard-task-row {
   border-color: #e9ebe9;
@@ -379,7 +379,7 @@ body, .workspace {
 :root {
   --palette-white: #ffffff;
   --palette-gray: #d2d2d2;
-  --palette-navy: #435d75;
+  --palette-navy: var(--ui-accent);
   --palette-black: #17191b;
   --palette-pale-brown: #ad9a83;
   --palette-canvas: #f7f7f6;
@@ -416,15 +416,15 @@ body, .workspace {
   color: #fff;
 }
 .primary-action:hover, .task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover, .tutorial-next:hover {
-  background: #34495d;
+  background: var(--ui-accent);
 }
 .document-card.active {
   border-color: #9aabb9;
   background: #f5f8fa;
 }
 .file-type, .keywords span {
-  background: #edf1f3;
-  color: #40576b;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
 }
 .badge.normal {
   background: #eeeeed;
@@ -436,7 +436,7 @@ body, .workspace {
 }
 .badge.danger {
   background: #e7edf1;
-  color: #334c60;
+  color: var(--ui-accent);
 }
 .task-tabs button.selected {
   color: var(--palette-navy);
@@ -495,7 +495,7 @@ body, .workspace {
   color: #aab4bb;
 }
 .tutorial-step-detail {
-  background: #edf1f3;
+  background: var(--ui-tint);
   color: var(--palette-navy);
 }
 .tutorial-progress span.current {

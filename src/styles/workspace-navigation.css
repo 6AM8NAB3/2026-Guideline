@@ -57,7 +57,7 @@
     top: 50%;
     left: 0;
     width: 30px;
-    color: #527064;
+    color: var(--ui-muted);
     font-size: 22px;
     font-weight: 500;
     line-height: 1;
@@ -71,14 +71,14 @@
   }
   .sidebar-edge-trigger:hover::after {
     left: 8px;
-    color: #167b64;
+    color: var(--ui-accent);
   }
   .app.sidebar-open .sidebar-edge-trigger::before,
   .app.sidebar-open .sidebar-edge-trigger::after {
     visibility: hidden;
   }
   .sidebar-edge-trigger:focus-visible {
-    outline: 3px solid #167b64;
+    outline: 3px solid var(--ui-accent);
     outline-offset: -3px;
   }
   .sidebar-backdrop {
@@ -271,11 +271,11 @@
 }
 .app-feedback.error {
   background: #fff1f0;
-  color: #a63e35;
+  color: var(--ui-danger);
 }
 .app-feedback.success {
   background: #edf5ef;
-  color: #386848;
+  color: var(--ui-accent);
 }
 .trash-empty-action, .trash-restore-action, .trash-delete-action {
   border: 1px solid #dfe3df;
@@ -293,7 +293,7 @@
 }
 .trash-empty-action, .trash-delete-action {
   border-color: #ead5d3;
-  color: #a64942;
+  color: var(--ui-danger);
 }
 .trash-empty-action:hover, .trash-delete-action:hover {
   background: #fff4f3;
@@ -330,14 +330,14 @@
 }
 .trash-entry-copy strong {
   overflow: hidden;
-  color: #303633;
+  color: var(--ui-strong);
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .trash-entry-copy span, .trash-entry-copy small {
   overflow: hidden;
-  color: #777e79;
+  color: var(--ui-muted);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -368,7 +368,7 @@
   border: 1px solid #e1d8d6;
   border-radius: 6px;
   background: #fff;
-  color: #a64e47;
+  color: var(--ui-danger);
   cursor: pointer;
 }
 .trash-icon-action svg {
@@ -383,7 +383,7 @@
 .trash-icon-action:hover {
   border-color: #d7aaa5;
   background: #fff5f4;
-  color: #893b35;
+  color: var(--ui-danger);
 }
 .trash-icon-action:focus-visible {
   outline: 3px solid rgb(166 78 71 / 25%);

@@ -115,7 +115,6 @@ function DocumentChat({ ask, save, tasks, active, mode }) {
   </section>;
 }
 
-import face from "../assets/chat-face.png";
 import "./floating-chat.css";
 
 export default function FloatingChat({ documents, currentId, ask, save, page, askAll }) {
@@ -184,6 +183,15 @@ export default function FloatingChat({ documents, currentId, ask, save, page, as
         if (open) return close();
         if (id != null) setVisited(old => [...new Set([...old,id])]);
         setOpen(true);
-      }}><img src={face} alt="" /></button>
+      }}><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true">
+        <path d="M5 11C15 0 24 19 35 8" />
+        <g strokeWidth="3.8">
+          <path d="M12 18v1.8" />
+          <path className="wave-eye" d="M28 17v1.8" />
+        </g>
+        <path className="wave-wink" d="M25.5 19q2-4 5-1" />
+        <path d="M16.5 22.5q3.8 5.3 7.3-.6" strokeWidth="2.5" />
+        <path d="M5 32C16 22 24 41 35 29" />
+      </svg></button>
   </aside>;
 }

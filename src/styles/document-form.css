@@ -93,8 +93,8 @@
   cursor: pointer;
 }
 .all-task-row input:checked {
-  background: #435d75;
-  border-color: #435d75;
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
 }
 .all-task-row input:checked::after {
   content: "✓";

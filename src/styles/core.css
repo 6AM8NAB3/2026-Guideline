@@ -5,7 +5,7 @@
 body {
   margin: 0;
   background: #f8fafc;
-  color: #0f172a;
+  color: var(--ui-ink);
   font-family: system-ui,
     -apple-system,
     BlinkMacSystemFont,
@@ -28,10 +28,10 @@ textarea {
   display: grid;
   gap: 10px;
   background: white;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 16px;
   padding: 32px;
-  box-shadow: 0 12px 32px rgb(15 23 42 / 8%);
+  box-shadow: 0 12px 32px rgb(52 65 57 / 8%);
 }
 .login-form .logo {
   margin-bottom: 4px;
@@ -40,18 +40,18 @@ textarea {
   margin: 0;
 }
 .login-form p {
-  color: #64748b;
+  color: var(--ui-muted);
   margin-bottom: 12px;
 }
 .login-form input {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-edge);
   border-radius: 8px;
   padding: 10px 12px;
 }
 .login-form button, .logout {
   border: 0;
   border-radius: 8px;
-  background: #0f766e;
+  background: var(--ui-accent);
   color: white;
   cursor: pointer;
   padding: 11px 12px;
@@ -59,16 +59,16 @@ textarea {
   margin-top: 8px;
 }
 .login-form .error {
-  color: #be123c;
+  color: var(--ui-danger);
   margin: 0;
 }
 .login-form small {
-  color: #64748b;
+  color: var(--ui-muted);
   margin-top: 8px;
 }
 .login-form .auth-link {
   background: transparent;
-  color: #0f766e;
+  color: var(--ui-accent);
   margin: 0;
   padding: 4px;
 }
@@ -80,10 +80,10 @@ textarea {
   gap: 12px;
   border-radius: 22px;
   padding: 48px 44px 42px;
-  box-shadow: 0 8px 28px rgb(15 23 42 / 4%);
+  box-shadow: 0 8px 28px rgb(52 65 57 / 4%);
 }
 .login-form label {
-  color: #77828d;
+  color: var(--ui-muted);
   font-size: 14px;
   margin-top: 4px;
 }
@@ -97,7 +97,7 @@ textarea {
   height: 60px;
   margin-top: 14px;
   border-radius: 11px;
-  background: #159e91;
+  background: var(--ui-accent);
   font-size: 18px;
 }
 .auth-tabs {
@@ -112,15 +112,15 @@ textarea {
   border: 0;
   padding: 13px;
   border-radius: 9px;
-  color: #75808a;
+  color: var(--ui-muted);
   background: transparent;
   cursor: pointer;
   font-weight: 700;
 }
 .auth-tabs button.selected {
-  color: #263b54;
+  color: var(--ui-strong);
   background: white;
-  box-shadow: 0 2px 6px rgb(15 23 42 / 5%);
+  box-shadow: 0 2px 6px rgb(52 65 57 / 5%);
 }
 .login-form .auth-switch {
   text-align: center;
@@ -130,7 +130,7 @@ textarea {
 .auth-switch button {
   border: 0;
   background: none;
-  color: #138d83;
+  color: var(--ui-accent);
   font-weight: 700;
   cursor: pointer;
   padding: 0;
@@ -142,17 +142,17 @@ textarea {
 }
 .sidebar {
   background: #ffffff;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--ui-line);
   padding: 24px;
 }
 .logo {
-  color: #0f766e;
+  color: var(--ui-accent);
   font-size: 24px;
   font-weight: 800;
   margin-bottom: 24px;
 }
 .user-name {
-  color: #64748b;
+  color: var(--ui-muted);
   font-size: 14px;
   margin: -16px 0 24px;
 }
@@ -160,7 +160,7 @@ textarea {
   width: 100%;
   border: 0;
   border-radius: 10px;
-  background: #0f766e;
+  background: var(--ui-accent);
   color: white;
   padding: 12px;
   font-weight: 700;
@@ -178,21 +178,21 @@ nav button {
   font: inherit;
   padding: 10px 12px;
   border-radius: 8px;
-  color: #475569;
+  color: var(--ui-accent);
 }
 nav .active {
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
   font-weight: 800;
 }
 .logout {
   width: 100%;
-  background: #475569;
+  background: var(--ui-accent);
 }
 .sidebar-docs {
   margin-top: 26px;
   padding-top: 20px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--ui-line);
   display: grid;
   gap: 6px;
 }
@@ -208,13 +208,13 @@ nav .active {
   text-align: left;
   padding: 8px;
   cursor: pointer;
-  color: #475569;
+  color: var(--ui-accent);
 }
 .sidebar .new-doc {
   margin-top: 8px;
   background: white;
-  color: #74808a;
-  border: 1px dashed #cbd5e1;
+  color: var(--ui-muted);
+  border: 1px dashed var(--ui-edge);
 }
 .workspace {
   padding: 32px 36px;
@@ -231,7 +231,7 @@ nav .active {
 .task-tabs {
   display: flex;
   gap: 28px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--ui-line);
   margin: 34px 0 24px;
 }
 .task-tabs button {
@@ -243,8 +243,8 @@ nav .active {
   cursor: pointer;
 }
 .task-tabs button.selected {
-  color: #25384e;
-  border-bottom: 3px solid #17a394;
+  color: var(--ui-strong);
+  border-bottom: 3px solid var(--ui-accent);
 }
 .all-task-card {
   background: white;
@@ -257,7 +257,7 @@ nav .active {
   margin-bottom: 24px;
 }
 .document-task-group h2 {
-  color: #79858f;
+  color: var(--ui-muted);
   font-size: 16px;
   margin: 0 0 14px;
 }
@@ -267,7 +267,7 @@ nav .active {
   gap: 12px;
   margin: 0 0 20px;
   cursor: pointer;
-  color: #64717b;
+  color: var(--ui-muted);
 }
 .all-task-row input {
   appearance: none;
@@ -280,8 +280,8 @@ nav .active {
   cursor: pointer;
 }
 .all-task-row input:checked {
-  background: #19a495;
-  border-color: #19a495;
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
 }
 .all-task-row input:checked::after {
   content: "✓";
@@ -303,7 +303,7 @@ nav .active {
 .topbar input {
   width: 100%;
   max-width: 520px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 12px;
   padding: 12px 16px;
 }
@@ -315,13 +315,13 @@ nav .active {
 }
 .stats div {
   background: white;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 14px;
   padding: 18px;
 }
 .stats strong {
   display: block;
-  color: #0f766e;
+  color: var(--ui-accent);
   font-size: 28px;
 }
 .content-grid {
@@ -332,7 +332,7 @@ nav .active {
 .document-list,
 .detail-panel {
   background: white;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 16px;
   padding: 20px;
 }
@@ -341,13 +341,13 @@ nav .active {
   margin-top: 0;
 }
 .empty {
-  color: #64748b;
+  color: var(--ui-muted);
   padding: 24px 0;
 }
 .document-card {
   width: 100%;
   text-align: left;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 14px;
   background: #ffffff;
   padding: 16px;
@@ -355,7 +355,7 @@ nav .active {
   cursor: pointer;
 }
 .document-card.active {
-  border-color: #0f766e;
+  border-color: var(--ui-accent);
   background: #f0fdfa;
 }
 .card-top {
@@ -372,20 +372,20 @@ nav .active {
   font-weight: 800;
 }
 .file-type {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
 }
 .badge.normal {
   background: #f1f5f9;
-  color: #475569;
+  color: var(--ui-accent);
 }
 .badge.warning {
-  background: #fffbeb;
-  color: #b45309;
+  background: var(--ui-warn-bg);
+  color: var(--ui-warn);
 }
 .badge.danger {
   background: #fff1f2;
-  color: #e11d48;
+  color: var(--ui-danger);
 }
 .summary-box {
   background: #f8fafc;
@@ -398,8 +398,8 @@ nav .active {
   margin: 16px 0 24px;
 }
 .keywords span {
-  background: #ccfbf1;
-  color: #0f766e;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
 }
 .task-list {
   list-style: none;
@@ -409,7 +409,7 @@ nav .active {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--ui-line);
   padding: 14px 0;
 }
 .task label {
@@ -417,14 +417,14 @@ nav .active {
   gap: 10px;
 }
 .task.done span {
-  color: #94a3b8;
+  color: var(--ui-muted);
   text-decoration: line-through;
 }
 .task-actions button,
 .add-task button {
   border: 0;
   border-radius: 8px;
-  background: #0f766e;
+  background: var(--ui-accent);
   color: white;
   padding: 8px 12px;
 }
@@ -435,7 +435,7 @@ nav .active {
 }
 .add-task input {
   flex: 1;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 10px;
   padding: 10px 12px;
 }
@@ -443,7 +443,7 @@ nav .active {
   max-width: 820px;
   margin: 0 auto;
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: 18px;
   padding: 28px;
 }
@@ -453,7 +453,7 @@ nav .active {
 .back-button {
   border: 0;
   background: transparent;
-  color: #0f766e;
+  color: var(--ui-accent);
   cursor: pointer;
   font-weight: 700;
   padding: 6px 0;
@@ -476,19 +476,19 @@ nav .active {
   border-radius: 9px;
   padding: 12px;
   background: transparent;
-  color: #64748b;
+  color: var(--ui-muted);
   font-weight: 700;
   cursor: pointer;
 }
 .input-mode-options button.active {
-  color: #0f766e;
+  color: var(--ui-accent);
   background: #fff;
-  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
+  box-shadow: 0 2px 6px rgb(52 65 57 / 6%);
 }
 .document-create-form label {
   display: grid;
   gap: 8px;
-  color: #475569;
+  color: var(--ui-accent);
   font-size: 14px;
   font-weight: 700;
 }
@@ -498,7 +498,7 @@ nav .active {
   border: 1px solid #dbe3e8;
   border-radius: 10px;
   padding: 12px 14px;
-  color: #1e293b;
+  color: var(--ui-ink);
   font-weight: 400;
 }
 .document-create-form textarea {
@@ -507,7 +507,7 @@ nav .active {
 }
 .file-upload {
   padding: 18px;
-  border: 1px dashed #0f766e;
+  border: 1px dashed var(--ui-accent);
   border-radius: 14px;
   background: #f0fdfa;
 }
@@ -516,7 +516,7 @@ nav .active {
 }
 .file-upload small,
 .form-help {
-  color: #718096;
+  color: var(--ui-muted);
   font-weight: 400;
 }
 .optional-fields {
@@ -528,17 +528,17 @@ nav .active {
   padding: 16px;
   border-radius: 12px;
   background: #f8fafc;
-  color: #475569;
+  color: var(--ui-accent);
 }
 .analysis-preview p {
   line-height: 1.6;
 }
 .analysis-preview small {
-  color: #0f766e;
+  color: var(--ui-accent);
 }
 .document-create-form .error {
   margin: 0;
-  color: #be123c;
+  color: var(--ui-danger);
 }
 .form-help {
   margin: 0;
@@ -554,13 +554,13 @@ nav .active {
   border-radius: 9px;
   padding: 11px 16px;
   background: #fff;
-  color: #475569;
+  color: var(--ui-accent);
   cursor: pointer;
   font-weight: 700;
 }
 .form-actions button[type="submit"] {
-  border-color: #0f766e;
-  background: #0f766e;
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
   color: #fff;
 }
 .form-actions button:disabled {
@@ -573,7 +573,7 @@ nav .active {
 }
 .analysis-preview h2, .analysis-preview h3 {
   margin: 0;
-  color: #303633;
+  color: var(--ui-strong);
 }
 .analysis-preview h2 {
   font-size: 18px;
@@ -609,7 +609,7 @@ nav .active {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid #e3e6e3;
+  border: 1px solid var(--ui-line);
   border-radius: 8px;
   background: #fff;
 }
@@ -619,7 +619,7 @@ nav .active {
 }
 .success-message {
   margin: 0;
-  color: #267357;
+  color: var(--ui-accent);
   font-size: 13px;
 }
 button:disabled {
@@ -673,7 +673,7 @@ button:disabled {
   }
   .sidebar {
     border-right: 0;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--ui-line);
   }
   .workspace {
     padding: 24px 18px;

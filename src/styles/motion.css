@@ -79,13 +79,13 @@
   transition: background-color 180ms ease;
 }
 .dashboard-task-row:hover {
-  background: rgb(67 93 117 / 4%);
+  background: rgb(52 65 57 / 4%);
 }
 .all-task-row input {
   transition: accent-color 180ms ease, box-shadow 180ms ease;
 }
 .all-task-row input:focus-visible {
-  box-shadow: 0 0 0 3px rgb(67 93 117 / 17%);
+  box-shadow: 0 0 0 3px rgb(52 65 57 / 17%);
 }
 .primary-action:focus-visible,
 .document-card:focus-visible,

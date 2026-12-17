@@ -13,7 +13,7 @@ button, input, textarea {
   transition: border-color .18s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 button:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 3px solid #9fe3ce;
+  outline: 3px solid var(--ui-edge);
   outline-offset: 2px;
 }
 .app {
@@ -31,7 +31,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   border-right-color: #e7ece9;
 }
 .logo {
-  color: #147a64;
+  color: var(--ui-accent);
   letter-spacing: -.06em;
   font-size: 23px;
   margin: 0 0 10px;
@@ -57,7 +57,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .sidebar nav .active {
   background: #e9f5ef;
-  color: #147a64;
+  color: var(--ui-accent);
   font-weight: 700;
 }
 .sidebar-docs {
@@ -81,7 +81,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   background: #f2f5f3;
 }
 .sidebar .new-doc {
-  color: #147a64;
+  color: var(--ui-accent);
   border-color: #c6d8cf;
   background: transparent;
   font-size: 13px;
@@ -115,8 +115,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   border-radius: 10px;
 }
 .topbar input:focus {
-  border-color: #62ad93;
-  box-shadow: 0 0 0 3px rgb(20 122 100 / 10%);
+  border-color: var(--ui-sage);
+  box-shadow: 0 0 0 3px rgb(52 65 57 / 10%);
 }
 .stats {
   gap: 14px;
@@ -131,7 +131,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   padding: 20px;
 }
 .stats strong {
-  color: #147a64;
+  color: var(--ui-accent);
   font-size: 26px;
   letter-spacing: -.03em;
 }
@@ -160,7 +160,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   box-shadow: 0 5px 16px rgb(25 48 38 / 6%);
 }
 .document-card.active {
-  border-color: #7ebba4;
+  border-color: var(--ui-sage);
   background: #f5faf7;
 }
 .document-card strong {
@@ -183,36 +183,36 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   color: #68756e;
 }
 .badge.warning {
-  background: #fff5df;
-  color: #9a6a16;
+  background: var(--ui-warn-bg);
+  color: var(--ui-warn);
 }
 .badge.danger {
   background: #fff0ed;
-  color: #b64f3d;
+  color: var(--ui-danger);
 }
 .summary-box {
   background: #f6f8f6;
 }
 .keywords span {
   background: #eaf4ee;
-  color: #32785f;
+  color: var(--ui-accent);
 }
 .task-actions button, .add-task button, .form-actions button[type="submit"], .login-form > button:not(.auth-link) {
-  background: #167b64;
-  border-color: #167b64;
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
 }
 .task-actions button:hover, .add-task button:hover, .form-actions button[type="submit"]:hover, .login-form > button:not(.auth-link):hover {
-  background: #116650;
+  background: var(--ui-strong);
 }
 .back-button {
-  color: #167b64;
+  color: var(--ui-accent);
 }
 .document-create-panel {
   max-width: 840px;
 }
 .file-upload {
   background: #f5faf7;
-  border-color: #a6cbb9;
+  border-color: var(--ui-edge);
 }
 .tutorial-backdrop {
   position: fixed;
@@ -265,7 +265,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   height: 5px;
   margin: 24px auto 12px;
   border-radius: 4px;
-  background: #b2d5c1;
+  background: var(--ui-edge);
   box-shadow: 0 12px #e1ebe4, 0 23px #e1ebe4;
 }
 .paper-one {
@@ -288,7 +288,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   width: 62%;
   height: 9px;
   border-radius: 8px;
-  background: #cfe2d6;
+  background: var(--ui-edge);
   animation: line-in .55s ease both;
 }
 .visual-summary-line.long {
@@ -309,13 +309,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   width: 22px;
   height: 22px;
   margin-left: -102px;
-  border: 2px solid #bdd0c5;
+  border: 2px solid var(--ui-edge);
   border-radius: 7px;
   animation: check-pop .4s .2s ease both;
 }
 .visual-check.checked {
-  border-color: #208366;
-  background: #208366;
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
 }
 .visual-check.checked::after {
   content: "✓";
@@ -330,7 +330,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   height: 9px;
   margin-left: 62px;
   border-radius: 8px;
-  background: #cfe2d6;
+  background: var(--ui-edge);
 }
 .visual-task-line.short {
   width: 94px;
@@ -351,10 +351,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .tutorial-progress span.current {
   width: 22px;
-  background: #23856b;
+  background: var(--ui-accent);
 }
 .tutorial-progress span.passed {
-  background: #9bcab2;
+  background: var(--ui-edge);
 }
 .tutorial-card h2 {
   margin: 0 0 9px;
@@ -375,13 +375,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   padding: 13px 16px;
   border: 0;
   border-radius: 10px;
-  background: #167b64;
+  background: var(--ui-accent);
   color: white;
   font-weight: 700;
   cursor: pointer;
 }
 .tutorial-next:hover {
-  background: #116650;
+  background: var(--ui-strong);
   transform: translateY(-1px);
 }
 @keyframes tutorial-fade-in {

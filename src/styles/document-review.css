@@ -22,7 +22,7 @@
   border: 1px solid #dfe3df;
   border-radius: 6px;
   padding: 8px 9px;
-  color: #303633;
+  color: var(--ui-strong);
   font: inherit;
 }
 .preview-tasks .task-evidence {
@@ -36,7 +36,7 @@
   grid-row: 1;
   border: 0;
   background: transparent;
-  color: #9b514a;
+  color: var(--ui-danger);
   cursor: pointer;
 }
 .task-source-evidence {
@@ -86,8 +86,8 @@
   font-size: 12px;
 }
 .document-edit-form button[type="submit"] {
-  background: #353a37;
-  border-color: #353a37;
+  background: var(--ui-strong);
+  border-color: var(--ui-strong);
   color: #fff;
 }
 .document-empty {
@@ -104,7 +104,7 @@
 }
 .topbar select {
   min-height: 38px;
-  border: 1px solid #dfe2de;
+  border: 1px solid var(--ui-line);
   border-radius: 5px;
   padding: 7px 9px;
   background: #fff;
@@ -141,7 +141,7 @@
   border-radius: 9px;
   padding: 8px 11px;
   background: #fff;
-  color: #252927;
+  color: var(--ui-ink);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -198,12 +198,12 @@
   background: #f3f4f2;
 }
 .dropdown-select-menu button[aria-checked="true"] {
-  color: #202422;
+  color: var(--ui-ink);
   font-weight: 650;
 }
 .dropdown-select-check {
   min-height: 17px;
-  color: #252927;
+  color: var(--ui-ink);
   font-size: 15px;
   font-weight: 800;
   text-align: center;
@@ -231,7 +231,7 @@
   border: 1px solid var(--palette-border);
   border-radius: 5px;
   background: #f7f8f7;
-  color: #454c48;
+  color: var(--ui-accent);
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;

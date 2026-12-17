@@ -14,11 +14,11 @@
 .app .delete-dialog > div {padding:26px}
 .app .delete-dialog h2 {font-size:21px; margin:0; line-height:1.4; letter-spacing:-.04em}
 .app .delete-dialog p {font-size:14px;line-height:1.55; margin:8px 0 0;color:#626964;overflow-wrap:anywhere}
-.app .delete-dialog #delete-target {margin-top:18px;padding:12px 14px;background:#f4f5f3;border-radius:9px;color:#343936;font-weight:600;max-height:24vh;overflow:auto}
+.app .delete-dialog #delete-target {margin-top:18px;padding:12px 14px;background:var(--ui-soft);border-radius:9px;color:#343936;font-weight:600;max-height:24vh;overflow:auto}
 .app .delete-dialog footer {display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
 .app .delete-dialog button {font:inherit;font-size:14px;font-weight:600;border:1px solid #dde1dc;background:white;color:#444b46;cursor:pointer;border-radius:9px;padding:0 17px;min-height:44px;width:auto}
-.app .delete-dialog .move {color:white;background:#353a37;border-color:transparent}
-.app .delete-dialog .danger {color:white;background:#ac403a;border-color:transparent}
+.app .delete-dialog .move {color:white;background:var(--ui-strong);border-color:transparent}
+.app .delete-dialog .danger {color:white;background:var(--ui-danger);border-color:transparent}
 .app .delete-dialog button:hover {filter:brightness(.94)}
 .app .delete-dialog button:disabled {opacity:.6;cursor:wait}
 @media(max-width:620px){.app .save-toast{bottom:calc(98px + env(safe-area-inset-bottom))}}

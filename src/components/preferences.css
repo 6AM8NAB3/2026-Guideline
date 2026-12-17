@@ -7,7 +7,7 @@
 .preferences label small,.app .priority-picker p {display:block;color:#646b66;font-size:13px;font-weight:400;line-height:1.55;margin:4px 0 0;word-break:keep-all}
 .preferences select,.app .priority-picker select {width:auto;min-width:100px;padding:9px;border:1px solid #d9ded9;border-radius:9px;background:white;color:#333a35;font:inherit}
 .preferences input[role=switch] {appearance:none;flex:none;width:44px;height:25px;border:0;border-radius:16px;background:#c8cdca;padding:3px;margin:0;cursor:pointer}
-.preferences input[role=switch]:checked {background:#38483e}
+.preferences input[role=switch]:checked {background:var(--ui-strong)}
 .preferences input[role=switch]::before {display:block;content:"";width:19px;height:19px;border-radius:50%;background:white}
 .preferences input[role=switch]:checked::before {transform:translateX(19px)}
 .app .preferences .pref-actions {display:flex;justify-content:flex-end;gap:10px;padding-top:18px}

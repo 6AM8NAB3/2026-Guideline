@@ -83,8 +83,8 @@
 }
 .detail-panel .keywords span {
   padding: 7px 12px;
-  background: #edf1f3;
-  color: #40576b;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
   font-size: 12px;
   font-weight: 650;
 }
@@ -113,8 +113,8 @@
   flex: 0 0 auto;
   padding: 7px 11px;
   border-radius: 999px;
-  background: #edf1f3;
-  color: #435d75;
+  background: var(--ui-tint);
+  color: var(--ui-accent);
   font-size: 12px;
   font-weight: 700;
 }
