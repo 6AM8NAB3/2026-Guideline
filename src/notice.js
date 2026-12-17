@@ -20,3 +20,13 @@ export function matchesNotice(filter, doc) {
     default: return filter === "priority-" + (doc.priority ?? 1);
   }
 }
+
+export function dashboardStats(documents) {
+  const tasks = documents.flatMap(doc => doc.tasks);
+  const done = tasks.filter(task => task.isDone).length;
+  return {
+    total: tasks.length, done,
+    urgentCount: documents.filter(doc => matchesNotice("soon", doc)).length,
+    progress: tasks.length ? Math.round(done * 100 / tasks.length) : null,
+  };
+}

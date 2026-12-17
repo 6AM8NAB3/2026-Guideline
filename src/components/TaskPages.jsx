@@ -1,3 +1,4 @@
+import { dashboardStats } from "../notice";
 import { useState, useEffect } from "react";
 import "./today.css";
 // 대시보드, 문서 목록, 전체 할 일, 휴지통 화면을 구성함
@@ -75,8 +76,9 @@ export function AllTasksPage({ documents, onToggleTask, onFocusChange }) {
 }
 
 // 문서·할 일 현황과 마감이 가까운 항목을 요약해 보여줌
-export function DashboardPage({ user, documents, allTasks, urgentCount, progress, pendingTasks, onOpenPage, onOpenDetail, onCreateDocument, onToggleTask }) {
+export function DashboardPage({ user, documents, notifyUrgent, onShowDocuments, pendingTasks, onOpenPage, onOpenDetail, onCreateDocument, onToggleTask }) {
   const today = useToday();
+  const { total, done, urgentCount, progress } = dashboardStats(documents);
   const focused = documents.flatMap(doc => doc.tasks
     .filter(task => task.focusDate === today)
     .map(task => ({ ...task, documentTitle: doc.title })));
@@ -92,10 +94,10 @@ export function DashboardPage({ user, documents, allTasks, urgentCount, progress
         <button className="primary-action" onClick={onCreateDocument}>새 문서 등록</button>
       </header>
       <section className="stats">
-        <div><strong>{documents.length}</strong><span>전체 문서</span></div>
-        <div><strong>{allTasks.length}</strong><span>전체 할 일</span></div>
-        <div><strong>{urgentCount}</strong><span>D-Day 임박</span></div>
-        <div><strong>{progress}%</strong><span>완료 진행률</span></div>
+        <div><button onClick={() => onShowDocuments("all")}><strong>{documents.length}</strong><span>전체 문서</span></button></div>
+        <div><button onClick={() => onOpenPage("tasks")}><strong>{total}</strong><span>전체 할 일</span></button></div>
+        <div className={notifyUrgent && urgentCount ? "soon-stat" : ""}><button onClick={() => onShowDocuments("soon")}><strong>{urgentCount}</strong><span>마감 임박 · 오늘부터 3일 이내</span></button></div>
+        <div><button onClick={() => onOpenPage("tasks")}><strong>{progress === null ? "—" : progress + "%"}</strong><span>{total ? `할 일 완료 · ${done}/${total}개` : "등록된 할 일 없음"}</span></button></div>
       </section>
       <section className="dashboard-panel today-panel" aria-label="오늘 할 일">
         <header className="dashboard-panel-heading">
@@ -118,7 +120,7 @@ export function DashboardPage({ user, documents, allTasks, urgentCount, progress
             <div><h2>남은 할 일</h2><p>완료하지 않은 항목을 모았습니다.</p></div>
             <button onClick={() => onOpenPage("tasks")}>전체 보기</button>
           </header>
-          {pendingTasks.length === 0 ? <div className="dashboard-empty-state"><p className="dashboard-empty">아직 남은 할 일이 없습니다.</p><span>{documents.length ? "저장된 문서에서 할 일을 찾지 못했습니다." : "문서를 등록하면 확인할 항목이 여기에 모입니다."}</span><button type="button" onClick={() => documents.length ? onOpenDetail(documents[0].id) : onCreateDocument()}>{documents.length ? "최근 문서 확인하기" : "첫 문서 등록하기"}</button></div> : (
+          {pendingTasks.length === 0 ? <div className="dashboard-empty-state"><p className="dashboard-empty">아직 남은 할 일이 없습니다.</p><span>{total ? "모든 할 일을 완료했습니다." : documents.length ? "저장된 문서에서 할 일을 찾지 못했습니다." : "문서를 등록하면 확인할 항목이 여기에 모입니다."}</span><button type="button" onClick={() => documents.length ? onOpenDetail(documents[0].id) : onCreateDocument()}>{documents.length ? "최근 문서 확인하기" : "첫 문서 등록하기"}</button></div> : (
             <div className="dashboard-task-list">
               {pendingTasks.slice(0, 5).map((task) => (
                 <div className="dashboard-task-row" key={task.id}>
@@ -126,7 +128,7 @@ export function DashboardPage({ user, documents, allTasks, urgentCount, progress
                     <strong>{task.title}</strong><small>{task.documentTitle}</small>
                   </button>
                   <span className="dashboard-task-date">{task.dueDate ? task.dueDate.replaceAll("-", ".") : "기한 미정"}</span>
-                  <DdayBadge dday={task.dday} />
+                  <DdayBadge highlight={notifyUrgent} dday={task.dday} />
                 </div>
               ))}
             </div>
@@ -139,7 +141,7 @@ export function DashboardPage({ user, documents, allTasks, urgentCount, progress
           </header>
           {documents.length === 0 ? <p className="dashboard-empty">아직 등록한 문서가 없습니다.</p> : (
             <div className="dashboard-recent-list">
-              {documents.slice(0, 3).map((doc) => <DocumentCard key={doc.id} document={doc} isSelected={false} onSelect={onOpenDetail} compact />)}
+              {documents.slice(0, 3).map((doc) => <DocumentCard notifyUrgent={notifyUrgent} key={doc.id} document={doc} isSelected={false} onSelect={onOpenDetail} compact />)}
             </div>
           )}
         </section>
@@ -150,7 +152,7 @@ export function DashboardPage({ user, documents, allTasks, urgentCount, progress
 
 // 문서를 검색·정렬·필터링하고 상세 화면으로 이동할 수 있게 함
 export function DocumentListPage({
-  keyword, onKeywordChange, documentSort, onDocumentSortChange,
+  notifyUrgent, keyword, onKeywordChange, documentSort, onDocumentSortChange,
   documentFilter, onDocumentFilterChange,
   onPriority, filteredDocuments, selectedId, onSelectDocument, onTrashDocument,
   onCreateDocument,
@@ -175,7 +177,7 @@ export function DocumentListPage({
             {!keyword && documentFilter === "all" && <button className="primary-action" onClick={onCreateDocument}>첫 문서 등록하기</button>}
           </div>
         ) : filteredDocuments.map((doc) => (
-          <DocumentCard onPriority={onPriority} key={doc.id} document={doc} isSelected={doc.id === selectedId} onSelect={onSelectDocument} onTrash={onTrashDocument} />
+          <DocumentCard notifyUrgent={notifyUrgent} onPriority={onPriority} key={doc.id} document={doc} isSelected={doc.id === selectedId} onSelect={onSelectDocument} onTrash={onTrashDocument} />
         ))}
       </section>
     </section>

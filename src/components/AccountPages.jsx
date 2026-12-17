@@ -55,7 +55,7 @@ export function SettingsPage({ settings, saved, onSettingsChange, isSaving, onSa
         </fieldset>
         <fieldset disabled={isSaving}>
           <legend>화면 표시</legend>
-          <label><span>D-Day 임박 강조<small>문서 상세 화면에서 가까운 마감일을 강조합니다.</small></span>
+          <label><span>D-Day 임박 강조<small>저장하면 대시보드와 공지 목록, 상세 화면에서 오늘부터 3일 이내에 마감하는 문서를 강조합니다. 끄더라도 건수는 표시됩니다.</small></span>
             <input type="checkbox" role="switch" checked={settings.notifyUrgent} onChange={e => update({notifyUrgent:e.target.checked})} />
           </label>
         </fieldset>

@@ -1,7 +1,7 @@
 import DeleteDialog from "./components/DeleteDialog";
 import FloatingChat from "./components/DocumentChat";
 import { noticeOrder, matchesNotice } from "./notice";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./styles/index.css";
 import { AllTasksPage, DashboardPage, DocumentListPage, TrashPage } from "./components/TaskPages";
 import { AuthPage, SettingsPage } from "./components/AccountPages";
@@ -200,19 +200,11 @@ function App() {
     return matchesKeyword && matchesNotice(documentFilter, doc);
   }).sort((a, b) => noticeOrder(documentSort, a, b));
 
-  const allTasks = documents.flatMap((doc) => doc.tasks);
-  const doneCount = allTasks.filter((task) => task.isDone).length;
-  const urgentCount = documents.filter((doc) => doc.dday <= 3).length;
   const pendingTasks = documents.flatMap((doc) =>
     doc.tasks
       .filter((task) => !task.isDone)
       .map((task) => ({ ...task, documentTitle: doc.title, documentId: doc.id, dday: doc.dday })),
   ).sort((a, b) => a.dday - b.dday);
-
-  const progress = useMemo(() => {
-    if (allTasks.length === 0) return 0;
-    return Math.round((doneCount / allTasks.length) * 100);
-  }, [allTasks.length, doneCount]);
 
   // 선택한 문서 상세 화면을 열고 현재 선택 ID를 갱신함
   function openDetail(documentId) {
@@ -646,9 +638,13 @@ function App() {
             onToggleTask={toggleTask}
             user={user}
             documents={documents}
-            allTasks={allTasks}
-            urgentCount={urgentCount}
-            progress={progress}
+            notifyUrgent={savedSettings.notifyUrgent}
+            onShowDocuments={filter => {
+              setKeyword("");
+              setDocumentFilter(filter);
+              setDocumentSort(filter === "soon" ? "deadline" : "recent");
+              setPage("list");
+            }}
             pendingTasks={pendingTasks}
             onOpenPage={setPage}
             onOpenDetail={openDetail}
@@ -658,6 +654,7 @@ function App() {
 
         {page === "list" && (
           <DocumentListPage
+            notifyUrgent={savedSettings.notifyUrgent}
             keyword={keyword}
             onKeywordChange={setKeyword}
             documentSort={documentSort}

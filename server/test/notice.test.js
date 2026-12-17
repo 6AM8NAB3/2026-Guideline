@@ -9,3 +9,15 @@ test("notice sorting and filters", () => {
   assert.equal(docs.filter(d=>matchesNotice("priority-2",d)).length,1);
   assert.equal(matchesNotice("done",docs[0]),false);
 });
+
+import { dashboardStats } from "../../src/notice.js";
+test("대시보드 임박 문서와 할 일 완료율", () => {
+  const docs = [-1,0,1,2,3,4].map(dday=>({dday,tasks:[]}));
+  assert.deepEqual(dashboardStats(docs),{urgentCount:4,total:0,done:0,progress:null});
+  docs[0].tasks.push({isDone:false});
+  docs[1].tasks.push({isDone:false});
+  for (const percent of [0,50,100]) {
+    assert.equal(dashboardStats(docs).progress,percent);
+    if(percent<100) docs[percent/50].tasks[0].isDone = true;
+  }
+});

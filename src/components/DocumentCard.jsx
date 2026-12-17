@@ -3,7 +3,7 @@ import { priorities } from "../notice";
 // 문서 제목, 요약, 출처, D-Day를 목록 카드 형태로 보여줌
 import DdayBadge from "./DdayBadge";
 
-function DocumentCard({ document, onPriority, isSelected, onSelect, onTrash, compact = false }) {
+function DocumentCard({ document, notifyUrgent, onPriority, isSelected, onSelect, onTrash, compact = false }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   async function changePriority(event) {
@@ -25,7 +25,7 @@ function DocumentCard({ document, onPriority, isSelected, onSelect, onTrash, com
           {onTrash && <button className="trash-icon-action" aria-label="휴지통으로 이동" title="휴지통으로 이동" onClick={() => onTrash(document.id)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
           </button>}
-          <DdayBadge dday={document.dday} />
+          <DdayBadge highlight={notifyUrgent} dday={document.dday} />
         </div>
       </div>
       {error && <span role="alert">{error}</span>}
