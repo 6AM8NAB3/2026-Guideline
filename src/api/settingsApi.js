@@ -1,5 +1,5 @@
 // 사용자 설정을 조회하고 변경하는 API 요청을 담당함
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+const BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "");
 
 async function readJson(response) {
   const data = await response.json().catch(() => ({}));

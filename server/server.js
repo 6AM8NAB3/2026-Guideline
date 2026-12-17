@@ -1,3 +1,4 @@
+import { remainingDays } from "./ai/deadline.js";
 import express from "express";
 import cors from "cors";
 import fs from "node:fs/promises";
@@ -10,8 +11,8 @@ import mammoth from "mammoth";
 import { PDFParse } from "pdf-parse";
 import { all, get, run, transaction } from "./db.js";
 import { authenticate, JWT_SECRET } from "./authMiddleware.js";
-import { config } from "./config.js";
-import { analyzeWithGemini, validateContent } from "./ai/gemini.js";
+import { config, serverDir } from "./config.js";
+import { SUMMARY_LENGTHS, askWorkspace, askDocument, analyzeWithGemini, validateContent } from "./ai/gemini.js";
 import { AnalysisError } from "./ai/errors.js";
 import { createPreviewStore } from "./ai/preview-store.js";
 
@@ -46,7 +47,8 @@ app.use((req, res, next) => {
   for (const [key, max] of Object.entries({ title: 200, source: 255, type: 20, content: 200_000, email: 254, name: 80, password: 128 })) {
     if (key in body && (typeof body[key] !== "string" || body[key].length > max)) return next(badRequest(`${key}의 자료형 또는 길이를 확인하세요.`));
   }
-  if ("dday" in body && (!Number.isInteger(body.dday) || Math.abs(body.dday) > 36_500)) return next(badRequest("D-Day는 -36500~36500 사이의 정수로 입력하세요."));
+  if ("priority" in body && ![0,1,2].includes(body.priority)) return next(badRequest("중요도를 확인하세요."));
+  if ("dday" in body && (!Number.isInteger(body.dday) || Math.abs(body.dday) > 36_500)) return next(badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요."));
   if ("isDone" in body && typeof body.isDone !== "boolean") return next(badRequest("완료 여부는 true 또는 false여야 합니다."));
   if ("dueDate" in body && body.dueDate !== null && (typeof body.dueDate !== "string" ||
       (body.dueDate !== "" && (!/^\d{4}-\d{2}-\d{2}$/.test(body.dueDate) || !Number.isFinite(Date.parse(body.dueDate)) || new Date(body.dueDate).toISOString().slice(0, 10) !== body.dueDate)))) {
@@ -67,20 +69,17 @@ function cleanText(text = "") {
 async function ensureSettingsTable() {
   await run(`CREATE TABLE IF NOT EXISTS settings (
     user_id INTEGER PRIMARY KEY,
-    summary_length TEXT NOT NULL DEFAULT '10줄',
+    summary_length TEXT NOT NULL DEFAULT '3줄',
     notify_urgent INTEGER NOT NULL DEFAULT 1,
-    theme TEXT NOT NULL DEFAULT 'light',
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`);
+  const columns = await all("PRAGMA table_info(settings)");
+  if (!columns.some(c => c.name === "auto_priority")) await run("ALTER TABLE settings ADD COLUMN auto_priority INTEGER NOT NULL DEFAULT 1");
   await run(`CREATE TABLE IF NOT EXISTS app_migrations (
     name TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`);
-  const migration = await get("SELECT name FROM app_migrations WHERE name = ?", ["fixed-summary-length-10"]);
-  if (!migration) {
-    await run("UPDATE settings SET summary_length = '10줄'");
-    await run("INSERT INTO app_migrations (name) VALUES (?)", ["fixed-summary-length-10"]);
-  }
+
 }
 function today() {
   return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -88,6 +87,7 @@ function today() {
 // 기존 DB에 D-Day 기준 날짜 컬럼이 없으면 추가하고 기존 문서를 채움
 async function ensureDdayColumn() {
   const columns = await all("PRAGMA table_info(documents)");
+  if (!columns.some(c => c.name === "priority")) await run("ALTER TABLE documents ADD COLUMN priority INTEGER NOT NULL DEFAULT 1");
   if (!columns.some((column) => column.name === "dday_set_at")) await run("ALTER TABLE documents ADD COLUMN dday_set_at TEXT");
   await run("UPDATE documents SET dday_set_at = ? WHERE dday_set_at IS NULL", [today()]);
 }
@@ -95,17 +95,17 @@ async function ensureDeletedAtColumn() {
   const columns = await all("PRAGMA table_info(documents)");
   if (!columns.some((column) => column.name === "deleted_at")) await run("ALTER TABLE documents ADD COLUMN deleted_at TEXT");
 }
-async function ensureTaskSourceExcerptColumn() {
+async function ensureTaskColumns() {
   const columns = await all("PRAGMA table_info(tasks)");
+  if (!columns.some(column => column.name === "focus_date")) await run("ALTER TABLE tasks ADD COLUMN focus_date TEXT");
   if (!columns.some((column) => column.name === "source_excerpt")) await run("ALTER TABLE tasks ADD COLUMN source_excerpt TEXT");
 }
 async function readSettings(userId) {
-  await ensureSettingsTable();
-  await run("INSERT OR IGNORE INTO settings (user_id) VALUES (?)", [userId]);
+  await run("INSERT OR IGNORE INTO settings (user_id, summary_length) VALUES (?, '3줄')", [userId]);
   return get("SELECT * FROM settings WHERE user_id = ?", [userId]);
 }
 function formatSettings(row) {
-  return { summaryLength: "10줄", notifyUrgent: row.notify_urgent === 1, theme: row.theme };
+  return { summaryLength: SUMMARY_LENGTHS.includes(row.summary_length) ? row.summary_length : "3줄", autoPriority: row.auto_priority === 1, notifyUrgent: row.notify_urgent === 1 };
 }
 function parseKeywords(value) {
   if (!value) return [];
@@ -116,7 +116,7 @@ function parseKeywords(value) {
   return value.split(",").map((keyword) => keyword.trim()).filter(Boolean);
 }
 function formatTask(row) {
-  return { id: row.id, title: row.title, dueDate: row.due_date, sourceExcerpt: row.source_excerpt ?? "", isDone: row.is_done === 1 };
+  return { id: row.id, title: row.title, focusDate: row.focus_date ?? null, dueDate: row.due_date, sourceExcerpt: row.source_excerpt ?? "", isDone: row.is_done === 1 };
 }
 async function buildDocumentDetail(id, userId) {
   const document = await get("SELECT * FROM documents WHERE id = ? AND user_id = ? AND deleted_at IS NULL", [id, userId]);
@@ -126,6 +126,8 @@ async function buildDocumentDetail(id, userId) {
   return {
     id: document.id, title: document.title, type: document.type, source: document.source,
     content: document.content, createdAt: document.created_at,
+    priority: document.priority,
+    deadline: new Date(Date.parse(document.dday_set_at || today()) + document.dday * 86400000).toISOString().slice(0, 10),
     dday: document.dday - Math.round((Date.parse(today()) - Date.parse(document.dday_set_at || today())) / 86_400_000),
     summary: summary?.summary_text ?? "", keywords: parseKeywords(summary?.keywords), tasks: tasks.map(formatTask),
   };
@@ -156,7 +158,8 @@ async function extractTextFromUpload(file) {
 // 분석 결과를 사용자 확인 전까지 임시 보관하고 미리보기로 반환함
 async function analyzePreview(req, document) {
   const content = validateContent(document.content);
-  const result = await analyzeWithGemini(content, "10줄");
+  const settings = formatSettings(await readSettings(req.user.id));
+  const result = await analyzeWithGemini(content, req.body.summaryLength ?? settings.summaryLength, { autoPriority: settings.autoPriority });
   return previews.add(req.user.id, { ...document, content, ...result });
 }
 function guardAnalysis(req, res, next) {
@@ -196,7 +199,7 @@ app.get("/auth/me", authenticate, (req, res) => res.json({ user: req.user }));
 app.post("/documents/analyze-file", authenticate, guardAnalysis, upload.single("document"), asyncHandler(async (req, res) => {
   if (!req.file) throw badRequest("파일을 첨부하세요.");
   try {
-    const content = cleanText(await extractTextFromUpload(req.file));
+    const content = (await extractTextFromUpload(req.file)).replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").trim();
     if (!content || !/[\p{L}\p{N}]/u.test(content)) throw badRequest("읽을 수 있는 글자가 없습니다. 스캔 문서는 원문을 직접 입력하세요.");
     if (content.length > 200_000) throw badRequest("원문은 20만 자 이하로 줄여 주세요.");
     const fileName = req.file.originalname.normalize("NFC");
@@ -213,10 +216,11 @@ app.post("/documents/analyze-text", authenticate, guardAnalysis, asyncHandler(as
 app.get("/settings", authenticate, asyncHandler(async (req, res) => res.json(formatSettings(await readSettings(req.user.id)))));
 app.patch("/settings", authenticate, asyncHandler(async (req, res) => {
   const current = await readSettings(req.user.id);
-  const { notifyUrgent, theme } = req.body;
-  if (theme !== undefined && !["light", "compact"].includes(theme)) throw badRequest("지원하지 않는 화면 테마입니다.");
+  const { notifyUrgent, summaryLength, autoPriority } = req.body;
+  if (summaryLength !== undefined && !SUMMARY_LENGTHS.includes(summaryLength)) throw badRequest("요약 길이는 3~10줄 중 선택하세요.");
+  if (autoPriority !== undefined && typeof autoPriority !== "boolean") throw badRequest("자동 분류 설정을 확인하세요.");
   if (notifyUrgent !== undefined && typeof notifyUrgent !== "boolean") throw badRequest("긴급 문서 강조는 true 또는 false여야 합니다.");
-  await run("UPDATE settings SET summary_length = '10줄', notify_urgent = ?, theme = ? WHERE user_id = ?", [notifyUrgent === undefined ? current.notify_urgent : Number(notifyUrgent), theme ?? current.theme, req.user.id]);
+  await run("UPDATE settings SET summary_length = ?, auto_priority = ?, notify_urgent = ? WHERE user_id = ?", [summaryLength ?? current.summary_length, Number(autoPriority ?? current.auto_priority), notifyUrgent === undefined ? current.notify_urgent : Number(notifyUrgent), req.user.id]);
   res.json(formatSettings(await readSettings(req.user.id)));
 }));
 app.get("/documents", authenticate, asyncHandler(async (req, res) => {
@@ -239,10 +243,10 @@ app.get("/documents/:id", authenticate, asyncHandler(async (req, res) => {
   res.json(document);
 }));
 app.post("/documents", authenticate, asyncHandler(async (req, res) => {
-  const { analysisId, title, dday = 7 } = req.body;
+  const { analysisId, title, deadline, dday } = req.body;
   if (typeof analysisId !== "string" || !analysisId) throw badRequest("먼저 문서 분석을 완료하세요.");
-  const parsedDday = Number(dday);
-  if (!Number.isInteger(parsedDday) || Math.abs(parsedDday) > 36_500) throw badRequest("D-Day는 -36500~36500 사이의 정수로 입력하세요.");
+  const parsedDday = deadline === undefined ? dday : remainingDays(deadline, today());
+  if (!Number.isInteger(parsedDday) || Math.abs(parsedDday) > 36_500) throw badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요.");
   const preview = previews.acquire(analysisId, req.user.id);
   try {
     if (preview.documentId) {
@@ -253,7 +257,7 @@ app.post("/documents", authenticate, asyncHandler(async (req, res) => {
     }
     const result = preview.result;
     const id = await transaction(async ({ run: txRun }) => {
-      const document = await txRun(`INSERT INTO documents (user_id, title, type, source, content, dday, dday_set_at) VALUES (?, ?, ?, ?, ?, ?, ?)`, [req.user.id, cleanText(title ?? "") || result.title, result.type, result.source, result.content, parsedDday, today()]);
+      const document = await txRun(`INSERT INTO documents (user_id, title, type, source, content, dday, dday_set_at, priority) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [req.user.id, cleanText(title ?? "") || result.title, result.type, result.source, result.content, parsedDday, today(), req.body.priority ?? result.priority ?? 1]);
       const summary = typeof req.body.summary === "string" ? req.body.summary.trim() : result.summary;
       const keywords = req.body.keywords ?? result.keywords;
       const tasks = req.body.tasks ?? result.tasks;
@@ -281,11 +285,33 @@ app.patch("/documents/:id", authenticate, asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const document = await buildDocumentDetail(id, req.user.id);
   if (!document) return res.status(404).json({ message: "문서를 찾을 수 없습니다." });
-  const { title, dday } = req.body;
+  if (req.body.analysisId !== undefined) {
+    const entry = previews.acquire(req.body.analysisId, req.user.id);
+    try {
+      const result = entry.result;
+      const days = req.body.deadline === undefined ? null : remainingDays(req.body.deadline, today());
+      if (days !== null && (!Number.isInteger(days) || Math.abs(days) > 36500)) throw badRequest("마감일을 확인해 주세요.");
+      if (result.content !== document.content.trim()) throw badRequest("원문이 일치하지 않습니다.");
+      await transaction(async ({ run, get }) => {
+        if (!await get("SELECT id FROM documents WHERE id=? AND user_id=? AND deleted_at IS NULL", [id, req.user.id])) throw badRequest("문서를 확인하세요.");
+        if (req.body.priority !== undefined) await run("UPDATE documents SET priority=? WHERE id=? AND user_id=?", [req.body.priority, id, req.user.id]);
+        if (days !== null) await run("UPDATE documents SET dday=?, dday_set_at=? WHERE id=? AND user_id=?", [days, today(), id, req.user.id]);
+        await run("UPDATE summaries SET summary_text=?, keywords=? WHERE document_id=?", [result.summary, JSON.stringify(result.keywords), id]);
+        for (const task of result.tasks) {
+          await run(`INSERT INTO tasks (document_id,title,due_date,source_excerpt,is_done)
+            SELECT ?,?,?,?,0 WHERE NOT EXISTS (SELECT 1 FROM tasks WHERE document_id=? AND lower(trim(title))=lower(?))`,
+            [id, task.title, task.dueDate, task.sourceExcerpt, id, task.title]);
+        }
+      });
+      return res.json(await buildDocumentDetail(id, req.user.id));
+    } finally { previews.release(entry); }
+  }
+  const { title, dday, priority } = req.body;
+  if (priority !== undefined && ![0,1,2].includes(priority)) throw badRequest("중요도를 확인하세요.");
   if (title !== undefined && !title.trim()) throw badRequest("제목을 입력하세요.");
-  const ddayValue = dday === undefined ? null : Number(dday);
-  if (ddayValue !== null && (!Number.isInteger(ddayValue) || Math.abs(ddayValue) > 36_500)) throw badRequest("D-Day는 -36500~36500 사이의 정수로 입력하세요.");
-  await run("UPDATE documents SET title = COALESCE(?, title), dday = COALESCE(?, dday), dday_set_at = CASE WHEN ? IS NULL THEN dday_set_at ELSE ? END WHERE id = ? AND user_id = ?", [title === undefined ? null : cleanText(title), ddayValue, ddayValue, today(), id, req.user.id]);
+  const ddayValue = req.body.deadline !== undefined ? remainingDays(req.body.deadline, today()) : dday === undefined ? null : Number(dday);
+  if (ddayValue !== null && (!Number.isInteger(ddayValue) || Math.abs(ddayValue) > 36_500)) throw badRequest("마감일을 확인해 주세요. 오늘부터 100년 이내의 날짜를 선택하세요.");
+  await run("UPDATE documents SET priority = COALESCE(?, priority), title = COALESCE(?, title), dday = COALESCE(?, dday), dday_set_at = CASE WHEN ? IS NULL THEN dday_set_at ELSE ? END WHERE id = ? AND user_id = ?", [priority ?? null, title === undefined ? null : cleanText(title), ddayValue, ddayValue, today(), id, req.user.id]);
   res.json(await buildDocumentDetail(id, req.user.id));
 }));
 app.delete("/documents/:id", authenticate, asyncHandler(async (req, res) => {
@@ -321,6 +347,23 @@ app.delete("/trash", authenticate, asyncHandler(async (req, res) => {
   res.status(204).send();
 }));
 // 문서별 할 일 추가와 완료 상태 변경·삭제를 처리함
+app.post("/workspace/ask", authenticate, guardAnalysis, asyncHandler(async (req, res) => {
+  const {scope, question, history} = req.body;
+  const rows = await all("SELECT id FROM documents WHERE user_id = ? AND deleted_at IS NULL", [req.user.id]);
+  const docs = [];
+  for (const row of rows) {
+    const doc = await buildDocumentDetail(row.id, req.user.id);
+    if (doc) docs.push(doc);
+  }
+  res.json(await askWorkspace(docs, scope, question, history));
+}));
+
+app.post("/documents/:id/ask", authenticate, guardAnalysis, asyncHandler(async (req, res) => {
+  const doc = await buildDocumentDetail(Number(req.params.id), req.user.id);
+  if (!doc) return res.status(404).json({ message: "문서를 찾을 수 없습니다." });
+  res.json(await askDocument(doc, req.body.question, req.body.history));
+}));
+
 app.post("/documents/:id/tasks", authenticate, asyncHandler(async (req, res) => {
   const documentId = Number(req.params.id);
   if (!await buildDocumentDetail(documentId, req.user.id)) return res.status(404).json({ message: "문서를 찾을 수 없습니다." });
@@ -336,10 +379,11 @@ app.patch("/tasks/:id", authenticate, asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const task = await findOwnedTask(id, req.user.id);
   if (!task) return res.status(404).json({ message: "할 일을 찾을 수 없습니다." });
-  const { title, dueDate, isDone } = req.body;
+  const { title, dueDate, isDone, focusToday } = req.body;
+  if (focusToday !== undefined && typeof focusToday !== "boolean") throw badRequest("오늘 할 일 선택값을 확인하세요.");
   if (title !== undefined && !title.trim()) throw badRequest("할 일 제목을 입력하세요.");
   const doneValue = typeof isDone === "boolean" ? Number(isDone) : null;
-  await run("UPDATE tasks SET title = COALESCE(?, title), due_date = COALESCE(?, due_date), is_done = COALESCE(?, is_done) WHERE id = ?", [title, dueDate, doneValue, id]);
+  await run("UPDATE tasks SET title = COALESCE(?, title), due_date = COALESCE(?, due_date), is_done = COALESCE(?, is_done), focus_date = CASE WHEN ? THEN ? ELSE focus_date END WHERE id = ?", [title, dueDate, doneValue, Number(focusToday !== undefined), focusToday ? today() : null, id]);
   res.json(formatTask(await findOwnedTask(id, req.user.id)));
 }));
 app.delete("/tasks/:id", authenticate, asyncHandler(async (req, res) => {
@@ -350,6 +394,10 @@ app.delete("/tasks/:id", authenticate, asyncHandler(async (req, res) => {
 }));
 
 // 예상 가능한 업로드·검증·DB 오류를 일관된 JSON 응답으로 변환함
+if (process.env.SERVE_WEB === "true") {
+  app.use(express.static(path.resolve(serverDir, "../dist")));
+}
+
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error instanceof AnalysisError) {
@@ -366,9 +414,9 @@ app.use((error, req, res, next) => {
 export async function startServer(port = PORT) {
   await ensureDdayColumn();
   await ensureDeletedAtColumn();
-  await ensureTaskSourceExcerptColumn();
+  await ensureTaskColumns();
   await ensureSettingsTable();
-  return app.listen(port, () => {
+  return app.listen(port, process.env.BIND_HOST, () => {
     console.log(`Gemini 요약 API 서버 실행: http://localhost:${port}`);
     if (!config.geminiApiKey) console.warn("server/.env에 GEMINI_API_KEY를 설정하세요.");
   });

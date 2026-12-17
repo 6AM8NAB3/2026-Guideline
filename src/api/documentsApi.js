@@ -1,5 +1,5 @@
 // 문서, 할 일, 휴지통 관련 요청을 공통 인증 방식으로 처리함
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+const BASE_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "");
 
 // JSON 요청 여부에 따라 인증 헤더를 구성함
 function authHeaders(token, json = false) {
@@ -70,16 +70,17 @@ export function updateDocument(token, documentId, data) {
   return request(`/documents/${documentId}`, token, { method: "PATCH", body: JSON.stringify(data) });
 }
 
-export function analyzeDocumentText(token, content) {
+export function analyzeDocumentText(token, content, summaryLength) {
   return request("/documents/analyze-text", token, {
     method: "POST",
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ content, summaryLength }),
   });
 }
 
 // 파일을 multipart 형식으로 업로드해 문서 분석을 요청함
-export async function analyzeDocumentFile(token, file) {
+export async function analyzeDocumentFile(token, file, summaryLength = "3줄") {
   const formData = new FormData();
+  formData.append("summaryLength", summaryLength);
   formData.append("document", file);
 
   const response = await fetch(`${BASE_URL}/documents/analyze-file`, {
@@ -106,4 +107,14 @@ export function updateTask(token, id, data) {
 
 export function deleteTask(token, id) {
   return request(`/tasks/${id}`, token, { method: "DELETE" });
+}
+
+export function askDocument(token, id, question, history) {
+  return request(`/documents/${id}/ask`, token, {
+    method: "POST", body: JSON.stringify({ question, history }),
+  });
+}
+
+export function askWorkspace(token, scope, question, history) {
+  return request("/workspace/ask", token, {method:"POST", body:JSON.stringify({scope, question, history})});
 }

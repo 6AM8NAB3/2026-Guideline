@@ -34,6 +34,7 @@ const schema = [
     title TEXT NOT NULL,
     due_date TEXT,
     source_excerpt TEXT,
+    focus_date TEXT,
     is_done INTEGER DEFAULT 0,
     FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
   )`,

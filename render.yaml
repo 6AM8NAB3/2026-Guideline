@@ -1,13 +1,21 @@
 services:
   - type: web
-    name: yoyakbada-api
+    name: yoyakbada-web
     runtime: node
     repo: https://github.com/6AM8NAB3/2026-Guideline
-    branch: main
-    rootDir: server
+    branch: render-web
     plan: free
     region: oregon
-    buildCommand: npm ci
-    startCommand: npm run init && npm start
+    buildCommand: npm ci --include=dev && npm --prefix server ci && npm run build
+    startCommand: npm run server:init && npm --prefix server start
     healthCheckPath: /health
     autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SERVE_WEB
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false

@@ -1,0 +1,15 @@
+.all-tasks .today-bar, .today-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.all-tasks .today-bar {flex-wrap:wrap;margin:20px 0 14px;font-size:14px;color:#565d58}
+.today-bar [role=group] {display:flex;gap:4px;padding:4px;background:#e6e9e5;border-radius:12px}
+.all-tasks .today-bar button,.all-tasks .today-row button {width:auto;flex:none;padding:9px 13px;font:inherit;font-weight:600;border-radius:9px;color:#515954;background:transparent;cursor:pointer;border:0}
+.all-tasks .today-bar button[aria-pressed=true] {background:white;color:#282f2b;box-shadow:0 1px 4px #26372d12}
+.today-row + .today-row {border-top:1px solid #ecefeb}
+.all-tasks .today-row .all-task-row {flex:1;min-width:0;border:0;overflow-wrap:anywhere}
+.all-tasks .today-row button {border:1px solid #dce1dc;font-size:13px}
+.all-tasks .today-row button[aria-pressed=true] {background:#353a37;color:white;border-color:#353a37}
+.all-tasks .today-row button:hover {border-color:#676f69}
+.dashboard-page .today-panel {margin:16px 0;min-height:0}
+.today-panel .dashboard-panel-heading {margin-bottom:0;flex-wrap:wrap;gap:10px}
+.today-panel .all-task-row {cursor:pointer;overflow-wrap:anywhere}
+.today-panel .all-task-row:first-of-type {margin-top:10px;border-top:1px solid #ecefeb}
+.today-panel .all-task-row small {display:block;margin-top:3px}

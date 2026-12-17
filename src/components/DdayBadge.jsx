@@ -3,7 +3,9 @@ function DdayBadge({ dday, highlight = true }) {
   let className = "badge normal";
   let label = dday < 0 ? `D+${Math.abs(dday)}` : `D-${dday}`;
 
-  if (highlight && dday <= 1) {
+  if (dday < 0) label = `마감 ${-dday}일 지남`;
+  else if (dday === 0) { label = "오늘 마감"; if (highlight) className = "badge danger"; }
+  else if (highlight && dday <= 1) {
     className = "badge danger";
     label = `D-${dday} 긴급`;
   } else if (highlight && dday <= 3) {

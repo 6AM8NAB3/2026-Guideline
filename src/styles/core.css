@@ -662,12 +662,6 @@ button:disabled {
 .settings-fields button {
   justify-self: start;
 }
-.app.compact .workspace {
-  padding: 22px;
-}
-.app.compact .dashboard-grid {
-  gap: 14px;
-}
 @media (max-width: 600px) {
   .settings-fields {
     grid-template-columns: 1fr;

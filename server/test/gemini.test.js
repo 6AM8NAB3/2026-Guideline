@@ -38,7 +38,7 @@ test("uses the Gemini structured-output endpoint and returns a verified result",
   assert.match(request.url, /gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(request.options.headers["x-goog-api-key"], "test-key-for-mocked-calls");
   assert.equal(JSON.parse(request.options.body).generationConfig.responseMimeType, "application/json");
-  assert.equal(result.summary, "신청서를 제출하세요.\n제출 마감은 원문에서 확인하세요.\n제출 완료 여부를 확인하세요.");
+  assert.equal(result.summary, "신청서를 제출해야 합니다.\n제출 마감은 원문에서 확인해야 합니다.\n제출 완료 여부를 확인해야 합니다.");
   assert.equal(result.model, "gemini-3.5-flash-lite");
 });
 
@@ -63,4 +63,143 @@ test("preview ids are private to their owner and expire", () => {
   assert.throws(() => store.acquire(preview.analysisId, 8), (error) => error.code === "ANALYSIS_EXPIRED");
   time += 101;
   assert.throws(() => store.acquire(preview.analysisId, 7), (error) => error.code === "ANALYSIS_EXPIRED");
+});
+
+test("one-line summary does not limit original document tasks", async () => {
+  const content = "원서를 제출하세요. 사진을 첨부하세요. 잘못 입력한 경우 재출력하세요.";
+  const result = await analyzeWithGemini(content, "3줄", {
+    fetchImpl: async (_, options) => {
+      const req = JSON.parse(options.body);
+      const isTask = !!req.generationConfig.responseSchema.properties.tasks;
+      assert.equal(req.contents[0].parts[0].text, content);
+      if (isTask) assert.doesNotMatch(req.systemInstruction.parts[0].text, /정확히 1개/);
+      const payload = isTask ? { tasks: content.split(". ").map(title => ({
+        title, sourceExcerpt: title, dueDate: null,
+      })) } : { summary: ["원서를 제출하세요."], keywords: ["원서"] };
+      return geminiResponse({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(payload) }] } }] });
+    },
+  });
+  assert.equal(result.summary, "원서를 제출해야 합니다.");
+  assert.deepEqual(result.tasks.map(t => t.title), ["원서를 제출하기", "사진을 첨부하기"]);
+});
+
+test("document chat keeps only verified quotes and new suggestions", async () => {
+  const { askDocument } = await import("../ai/gemini.js");
+  const doc = { title: "발표", content: "금요일까지 제출", tasks: [{title:"제출하기"}] };
+  const fake = async (_, options) => {
+    assert.equal(JSON.parse(JSON.parse(options.body).contents[0].parts[0].text).content, doc.content);
+    const text = JSON.stringify({answer:"금요일", excerpts:["토요일"], suggestions:["제출하기","준비하기","준비하기"]});
+    return geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
+  };
+  assert.deepEqual(await askDocument(doc, "기한은?", [], fake), {answer:"금요일", excerpts:[], suggestions:["준비하기"]});
+  await assert.rejects(askDocument(doc, " ", [], fake), AnalysisError);
+});
+
+test("recover explicit checklist actions without padding a short notice", async () => {
+  const text = JSON.stringify({summary:["입학원서 제출하기"],keywords:["입학원서"],tasks:[]});
+  const result = await analyzeWithGemini("입학원서 제출\n증명사진 첨부\n오류 시 재출력\n신청 완료", "10줄", {
+    fetchImpl: async () => geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]}),
+  });
+  assert.equal(result.summary, "입학원서 제출해야 합니다.");
+  assert.deepEqual(result.tasks.map(t => t.title), ["입학원서 제출하기","증명사진 첨부하기"]);
+});
+
+test("keep prose and cap generated tasks", async () => {
+  const summary = "지원자는 금요일까지 원서를 제출해야 합니다.";
+  const tasks = Array.from({length:8}, (_, i) => ({title:i+"번 신청하기", dueDate:null, sourceExcerpt:null}));
+  const text = JSON.stringify({summary:[summary],keywords:["원서"],tasks});
+  const result = await analyzeWithGemini(summary,"3줄",{
+    fetchImpl:async () => geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]}),
+  });
+  assert.equal(result.summary,summary);
+  assert.equal(result.tasks.length,5);
+});
+
+test("recover checklist questions when Gemini returns no actions", async () => {
+  const text = JSON.stringify({summary:["원서를 제출합니다."],keywords:["원서"],tasks:[]});
+  const content = "제출 체크리스트\n입학원서 1부를 단면 출력했는가?\n서명을 확인했는가?\n오류 시 재출력했는가?\n2. 추가서류\n등본을 제출했는가?";
+  const result = await analyzeWithGemini(content, "3줄", {
+    fetchImpl: async () => geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]}),
+  });
+  assert.deepEqual(result.tasks.map(t => t.title), ["입학원서 1부를 단면 출력하기","서명을 확인하기"]);
+  assert.ok(result.tasks.every(t => content.includes(t.sourceExcerpt)));
+});
+
+test("workspace chat compares documents without sending original files", async () => {
+  const {askWorkspace} = await import("../ai/gemini.js");
+  const docs = [1,2].map(priority=>({title:"공지"+priority,priority,content:"private",summary:"요약",tasks:[{title:"준비",isDone:false}]}));
+  for (const scope of ["list","tasks","dashboard"]) {
+    const reply = await askWorkspace(docs,scope,"어떤 공지가 중요해?",[], async (_,options)=>{
+      const context = JSON.parse(JSON.parse(options.body).contents[0].parts[0].text);
+      assert.equal(context.documents.length,2);
+      assert.equal(context.documents[1].priority,"높음");
+      assert.equal(context.documents[0].content,undefined);
+      assert.equal(context.documents[0].summary,scope==="tasks"?undefined:"요약");
+      return geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({answer:"공지2",suggestions:["추가"]})}]}}]});
+    });
+    assert.deepEqual(reply.suggestions,[]);
+  }
+});
+
+test("default three lines and shorter layouts preserve all extracted facts", async () => {
+  const summary = ["대상은 신입생입니다.", "금요일까지 신청합니다.", "행정실에 제출합니다.", "서명이 필요합니다."];
+  const text = JSON.stringify({summary, keywords:["신청"], tasks:[]});
+  const options = {fetchImpl:async()=>geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]})};
+  for (const length of ["1줄","2줄"]) {
+    await assert.rejects(analyzeWithGemini("원문", length, options), /요약 길이 설정/);
+  }
+  for (const length of [undefined,"3줄","4줄","5줄","10줄"]) {
+    const result = await analyzeWithGemini(summary.join(" "),length,options);
+    assert.equal(result.summary.split("\n").length, Math.min(parseInt(length??"3줄"),summary.length));
+    assert.equal(result.summary.replaceAll("\n"," "),summary.join(" "));
+  }
+});
+
+test("7줄 분석 중 반복된 503에서 요약을 복구하고 할 일은 원문에서 찾는다", async () => {
+  let calls = 0;
+  const result = await analyzeWithGemini("신청서를 제출하세요.", "7줄", {
+    fetchImpl: async (_, request) => {
+      if (!JSON.parse(request.body).generationConfig.responseSchema.properties.summary || ++calls < 3)
+        return geminiResponse({}, 503);
+      return geminiResponse({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(sampleAnalysis) }] } }] });
+    },
+  });
+  assert.equal(calls, 3);
+  assert.match(result.summary, /신청서/);
+  assert.match(result.tasks[0].title, /신청서/);
+});
+
+test("날씨 지역 후속 질문과 미완료 작업 추천", async () => {
+  const {weatherReply} = await import("../ai/weather.js");
+  const question = "날씨 어때?";
+  const {answer} = await weatherReply(question, [], []);
+  const result = await weatherReply("대구", [{question,answer}], [{tasks:[
+    {title:"복습하기",isDone:true},{title:"신청서 작성하기",isDone:false}
+  ]}], async url => {
+    assert.ok(!url.includes("신청서"));
+    return geminiResponse({current:{temperature_2m:6,weather_code:61,time:"2026-12-16T17:00"}});
+  });
+  assert.match(result.answer,/대구.*6°C.*비/);
+  assert.match(result.answer,/신청서 작성하기/);
+  assert.doesNotMatch(result.answer,/복습/);
+  assert.equal(await weatherReply("날씨 관련 공지 요약해줘",[],[]),null);
+});
+
+test("마감일은 원문과 일치하는 유효한 날짜만 사용한다", async () => {
+  const {sourceDeadline, remainingDays} = await import("../ai/deadline.js");
+  for (const format of ["2027년 3월 1일","2027. 03. 01.", "2027-03-01"]) {
+    assert.equal(sourceDeadline(format, "2027-03-01"), "2027-03-01");
+  }
+  assert.equal(sourceDeadline("3월 1일", "2027-03-01"), "");
+  assert.equal(sourceDeadline("2027년 2월 29일", "2027-02-29"), "");
+  assert.equal(sourceDeadline("기한 없음", null), "");
+  assert.equal(remainingDays("2027-01-01", "2026-12-31"), 1);
+  assert.ok(Number.isNaN(remainingDays("", "2026-12-31")));
+});
+
+test("원문 근거는 PDF 공백 차이를 허용하고 중복과 없는 문장을 제외한다", async () => {
+  const {verifiedExcerpts} = await import("../ai/gemini.js");
+  const long = "자료 제출 방법 ".repeat(36).trim();
+  assert.deepEqual(verifiedExcerpts("기한\n금요일까지 제출. "+long,
+    [long,"금요일까지","기한 금요일까지 제출.","없는 문장",long]), ["기한\n금요일까지 제출.",long]);
 });

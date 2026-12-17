@@ -1,3 +1,6 @@
+import DeleteDialog from "./components/DeleteDialog";
+import FloatingChat from "./components/DocumentChat";
+import { noticeOrder, matchesNotice } from "./notice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./styles/index.css";
 import { AllTasksPage, DashboardPage, DocumentListPage, TrashPage } from "./components/TaskPages";
@@ -8,6 +11,7 @@ import { DocumentCreatePage, DocumentDetailPage } from "./components/DocumentPag
 import { login, register } from "./api/authApi";
 import { getSettings, updateSettings } from "./api/settingsApi";
 import {
+  askDocument, askWorkspace,
   analyzeDocumentFile,
   analyzeDocumentText,
   addTask as addTaskApi,
@@ -24,7 +28,7 @@ import {
 } from "./api/documentsApi";
 
 const emptyDocumentForm = {
-  title: "", type: "TXT", source: "", content: "", summary: "", keywords: [], tasks: [], analysisId: "", summaryLength: "10줄", dday: "7",
+  title: "", type: "TXT", source: "", content: "", summary: "", keywords: [], tasks: [], analysisId: "", summaryLength: "3줄", deadline: "",
 };
 
 // 전체 페이지 상태와 API 동작을 연결하는 앱 진입 컴포넌트
@@ -33,7 +37,7 @@ function App() {
   const [documents, setDocuments] = useState([]);
   const [trashDocuments, setTrashDocuments] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
-  const [page, setPage] = useState("dashboard");
+  const [page, changePage] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [documentSort, setDocumentSort] = useState("recent");
@@ -55,22 +59,34 @@ function App() {
   const [authMode, setAuthMode] = useState("login");
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [settings, setSettings] = useState({ summaryLength: "10줄", notifyUrgent: true, theme: "light" });
-  const [savedSettings, setSavedSettings] = useState({ summaryLength: "10줄", notifyUrgent: true, theme: "light" });
+  const [isEditingDocument, setIsEditingDocument] = useState(false);
+  const [deletion, setDeletion] = useState(null);
+  const setPage = useCallback(next => {
+    setSuccessMessage("");
+    setDeletion(null);
+    setIsEditingDocument(false);
+    changePage(next);
+  }, []);
+  useEffect(() => {
+    if (!successMessage) return;
+    const timer = window.setTimeout(() => setSuccessMessage(""), 2500);
+    return () => window.clearTimeout(timer);
+  }, [successMessage]);
+  const [settings, setSettings] = useState({ summaryLength: "3줄", autoPriority: true, notifyUrgent: true });
+  const [savedSettings, setSavedSettings] = useState({ summaryLength: "3줄", autoPriority: true, notifyUrgent: true });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(() =>
-    localStorage.getItem("token") || localStorage.getItem("yoyakbada-tutorial-v4-complete") ? -1 : 0
+    localStorage.getItem("yoyakbada-tutorial-v5-complete") ? -1 : 0
   );
-  const [tutorialReplay, setTutorialReplay] = useState(false);
+
   const [documentInputMode, setDocumentInputMode] = useState("file");
   const [isAnalyzingFile, setIsAnalyzingFile] = useState(false);
   const [isSavingDocument, setIsSavingDocument] = useState(false);
-  const [isEditingDocument, setIsEditingDocument] = useState(false);
-  const [documentEdit, setDocumentEdit] = useState({ title: "", dday: "" });
+  const [documentEdit, setDocumentEdit] = useState({ title: "", deadline: "" });
   const lastUploadedFile = useRef(null);
   const analysisRequest = useRef(0);
   const [documentForm, setDocumentForm] = useState({
-    title: "", source: "", content: "", summary: "", keywords: [], tasks: [], analysisId: "", summaryLength: "10줄", dday: "7", type: "TXT",
+    title: "", source: "", content: "", summary: "", keywords: [], tasks: [], analysisId: "", summaryLength: "3줄", deadline: "", type: "TXT",
   });
 
 
@@ -87,11 +103,11 @@ function App() {
     setIsAnalyzingFile(false);
     setIsSavingDocument(false);
     setDocumentForm(emptyDocumentForm);
-    setSettings({ summaryLength: "10줄", notifyUrgent: true, theme: "light" });
-    setSavedSettings({ summaryLength: "10줄", notifyUrgent: true, theme: "light" });
+    setSettings({ summaryLength: "3줄", autoPriority: true, notifyUrgent: true });
+    setSavedSettings({ summaryLength: "3줄", autoPriority: true, notifyUrgent: true });
     setSuccessMessage("");
     setPage("list");
-  }, []);
+  }, [setPage]);
 
   const handleAuthError = useCallback((apiError) => {
     // 어떤 API 요청에서 만료가 감지되더라도 같은 방식으로 세션을 초기화함
@@ -181,15 +197,8 @@ function App() {
   const filteredDocuments = documents.filter((doc) => {
     const text = `${doc.title} ${doc.summary} ${doc.source} ${doc.content ?? ""}`;
     const matchesKeyword = text.toLocaleLowerCase().includes(keyword.toLocaleLowerCase());
-    const matchesFilter = documentFilter === "all" ||
-      (documentFilter === "pending" && doc.tasks.some((task) => !task.isDone)) ||
-      (documentFilter === "no-tasks" && doc.tasks.length === 0);
-    return matchesKeyword && matchesFilter;
-  }).sort((a, b) => {
-    if (documentSort === "deadline") return a.dday - b.dday;
-    if (documentSort === "title") return a.title.localeCompare(b.title, "ko");
-    return new Date(b.createdAt) - new Date(a.createdAt);
-  });
+    return matchesKeyword && matchesNotice(documentFilter, doc);
+  }).sort((a, b) => noticeOrder(documentSort, a, b));
 
   const allTasks = documents.flatMap((doc) => doc.tasks);
   const doneCount = allTasks.filter((task) => task.isDone).length;
@@ -219,7 +228,7 @@ function App() {
   // 문서 등록 화면과 미리보기 상태를 새 등록 기준으로 초기화함
   function resetDocumentForm() {
     analysisRequest.current += 1;
-    setDocumentForm(emptyDocumentForm);
+    setDocumentForm({ ...emptyDocumentForm, summaryLength: savedSettings.summaryLength });
     setDocumentInputMode("file");
   }
 
@@ -228,14 +237,14 @@ function App() {
     setDocumentInputMode(mode);
     analysisRequest.current += 1;
     setIsAnalyzingFile(false);
-    setDocumentForm((current) => ({ ...emptyDocumentForm, title: current.title, dday: current.dday }));
+    setDocumentForm((current) => ({ ...emptyDocumentForm, summaryLength: current.summaryLength, title: current.title }));
   }
 
   function updateDocumentForm(field, value) {
     setDocumentForm((current) => ({
       ...current,
       [field]: value,
-      ...(field === "content" ? { summary: "", keywords: [], tasks: [], analysisId: "" } : {}),
+      ...((field === "content" || field === "summaryLength") ? { summary: "", keywords: [], tasks: [], analysisId: "", deadline: "", detectedDeadline: "" } : {}),
     }));
     if (field === "content") setSuccessMessage("");
   }
@@ -249,15 +258,14 @@ function App() {
     setError("");
     setSuccessMessage("");
     setIsAnalyzingFile(true);
-    setDocumentForm((current) => ({ ...current, summary: "", keywords: [], tasks: [], analysisId: "" }));
+    setDocumentForm((current) => ({ ...current, summary: "", keywords: [], tasks: [], analysisId: "", deadline: "", detectedDeadline: "" }));
     try {
-      const result = await analyzeDocumentFile(token, file);
+      const result = await analyzeDocumentFile(token, file, documentForm.summaryLength);
       if (requestId !== analysisRequest.current) return;
-      setDocumentForm((current) => ({ ...current, ...result, title: current.title || result.title }));
+      setDocumentForm((current) => ({ ...current, ...result, suggestedPriority: result.priority, detectedDeadline: result.deadline, title: current.title || result.title }));
     } catch (apiError) {
       if (requestId === analysisRequest.current) {
         handleApiError(apiError);
-        event.target.value = "";
       }
     } finally {
       if (requestId === analysisRequest.current) setIsAnalyzingFile(false);
@@ -270,11 +278,11 @@ function App() {
     setIsAnalyzingFile(true);
     setError("");
     setSuccessMessage("");
-    setDocumentForm((current) => ({ ...current, summary: "", keywords: [], tasks: [], analysisId: "" }));
+    setDocumentForm((current) => ({ ...current, summary: "", keywords: [], tasks: [], analysisId: "", deadline: "", detectedDeadline: "" }));
     try {
-      const result = await analyzeDocumentText(token, documentForm.content);
+      const result = await analyzeDocumentText(token, documentForm.content, documentForm.summaryLength);
       if (requestId !== analysisRequest.current) return;
-      setDocumentForm((current) => ({ ...current, ...result, title: current.title || result.title }));
+      setDocumentForm((current) => ({ ...current, ...result, suggestedPriority: result.priority, detectedDeadline: result.deadline, title: current.title || result.title }));
     } catch (apiError) {
       if (requestId === analysisRequest.current) handleApiError(apiError);
     } finally {
@@ -299,7 +307,8 @@ function App() {
       const createdDocument = await createDocument(token, {
         analysisId: documentForm.analysisId,
         title: documentForm.title,
-        dday: Number(documentForm.dday),
+        deadline: documentForm.deadline,
+        priority: documentForm.priority,
         summary: documentForm.summary,
         keywords: documentForm.keywords,
         tasks: documentForm.tasks.map((task) => ({ ...task, dueDate: task.dueDate || null })),
@@ -324,7 +333,7 @@ function App() {
     try {
       const updated = await updateDocument(token, selectedDocument.id, {
         title: documentEdit.title.trim(),
-        dday: Number(documentEdit.dday),
+        deadline: documentEdit.deadline,
       });
       setDocuments((current) => current.map((doc) => doc.id === updated.id ? updated : doc));
       setIsEditingDocument(false);
@@ -368,11 +377,23 @@ function App() {
   }
 
   // 할 일 완료 여부를 서버에 저장하고 문서 데이터를 새로고침함
+  async function changeTaskFocus(task, focusToday) {
+    try {
+      const updated = await updateTask(token, task.id, { focusToday });
+      setDocuments(items => items.map(doc => ({
+        ...doc, tasks: doc.tasks.map(item => item.id === task.id ? { ...item, focusDate: updated.focusDate } : item),
+      })));
+    } catch (apiError) {
+      handleApiError(apiError);
+    }
+  }
+
   async function toggleTask(task) {
     try {
-      // 서버에 변경을 저장한 뒤 최신 문서 목록을 다시 불러옴
-      await updateTask(token, task.id, { isDone: !task.isDone });
-      loadDocuments();
+      const updated = await updateTask(token, task.id, { isDone: !task.isDone });
+      setDocuments(items => items.map(doc => ({
+        ...doc, tasks: doc.tasks.map(item => item.id === task.id ? { ...item, isDone: updated.isDone } : item),
+      })));
     } catch (apiError) {
       handleApiError(apiError);
     }
@@ -388,21 +409,26 @@ function App() {
   }
 
   // 문서를 복구 가능한 휴지통으로 옮기고 두 목록을 갱신함
-  async function moveDocumentToTrash(documentId) {
+  function moveDocumentToTrash(documentId) {
     const document = documents.find((item) => item.id === documentId);
     // 휴지통 이동은 되돌릴 수 있으므로 대상을 확인하고 문서 목록과 휴지통을 갱신함
-    if (!window.confirm(`“${document?.title ?? "이 문서"}”를 휴지통으로 이동할까요? 휴지통에서 다시 복구할 수 있습니다.`)) return;
-    setError("");
-    setSuccessMessage("");
-    try {
-      await moveDocumentToTrashApi(token, documentId);
-      if (selectedId === documentId) setSelectedId(null);
-      if (page === "detail") setPage("list");
-      await Promise.all([loadDocuments(), loadTrash()]);
-      setSuccessMessage("문서를 휴지통으로 이동했습니다. 휴지통에서 복구할 수 있습니다.");
-    } catch (apiError) {
-      handleApiError(apiError);
-    }
+    if (!document) return;
+    setDeletion({
+      target: document.title, label: "휴지통으로 이동", permanent: false,
+      run: async () => {
+        setError("");
+        setSuccessMessage("");
+        try {
+          await moveDocumentToTrashApi(token, documentId);
+          if (selectedId === documentId) setSelectedId(null);
+          if (page === "detail") setPage("list");
+          await Promise.all([loadDocuments(), loadTrash()]);
+          setSuccessMessage("문서를 휴지통으로 이동했습니다. 휴지통에서 복구할 수 있습니다.");
+        } catch (apiError) {
+          handleApiError(apiError);
+        }
+      },
+    });
   }
 
   // 휴지통 문서를 복구하고 문서·휴지통 목록을 다시 불러옴
@@ -419,34 +445,43 @@ function App() {
   }
 
   // 휴지통에 있는 문서를 확인 후 데이터베이스에서 영구 삭제함
-  async function permanentlyDeleteDocument(documentId) {
+  function permanentlyDeleteDocument(documentId) {
     const document = trashDocuments.find((item) => item.id === documentId);
     // 영구 삭제는 되돌릴 수 없으므로 실행 전에 한 번 더 확인함
-    if (!window.confirm(`“${document?.title ?? "이 문서"}”를 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
-    setError("");
-    setSuccessMessage("");
-    try {
-      await permanentlyDeleteDocumentApi(token, documentId);
-      await loadTrash();
-      setSuccessMessage("문서를 영구 삭제했습니다.");
-    } catch (apiError) {
-      handleApiError(apiError);
-    }
+    if (!document) return;
+    setDeletion({
+      target: document.title, label: "영구 삭제", permanent: true,
+      run: async () => {
+        setError("");
+        setSuccessMessage("");
+        try {
+          await permanentlyDeleteDocumentApi(token, documentId);
+          await loadTrash();
+          setSuccessMessage("문서를 영구 삭제했습니다.");
+        } catch (apiError) {
+          handleApiError(apiError);
+        }
+      },
+    });
   }
 
   // 휴지통 전체 비우기를 확인받은 뒤 관련 문서를 영구 삭제함
-  async function emptyTrash() {
+  function emptyTrash() {
     if (trashDocuments.length === 0) return;
-    if (!window.confirm(`휴지통의 문서 ${trashDocuments.length}개를 모두 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
-    setError("");
-    setSuccessMessage("");
-    try {
-      await emptyTrashApi(token);
-      await loadTrash();
-      setSuccessMessage("휴지통을 비웠습니다.");
-    } catch (apiError) {
-      handleApiError(apiError);
-    }
+    setDeletion({
+      target: `휴지통의 문서 ${trashDocuments.length}개 전체`, label: "모두 삭제", permanent: true,
+      run: async () => {
+        setError("");
+        setSuccessMessage("");
+        try {
+          await emptyTrashApi(token);
+          await loadTrash();
+          setSuccessMessage("휴지통을 비웠습니다.");
+        } catch (apiError) {
+          handleApiError(apiError);
+        }
+      },
+    });
   }
 
   async function addTask(event) {
@@ -470,6 +505,7 @@ function App() {
     try {
       const data = await login(email, password);
       // 새로고침 후에도 로그인 상태를 복원할 수 있도록 세션 정보를 저장함
+      if (token) handleLogout();
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
       setUser(data.user);
@@ -489,6 +525,7 @@ function App() {
       await register(email, name, password);
       setAuthMode("login");
       const data = await login(email, password);
+      if (token) handleLogout();
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
       setUser(data.user);
@@ -504,22 +541,32 @@ function App() {
 
 
 
-  // 가이드 완료 상태를 저장하고 대시보드로 이동함
-  function closeTutorial() {
-    localStorage.setItem("yoyakbada-tutorial-v4-complete", "true");
+  function closeTutorial(mode = "register") {
+    localStorage.setItem("yoyakbada-tutorial-v5-complete", "true");
+    setAuthMode(mode);
+    setName("");
+    setEmail("");
+    setPassword("");
+    setError("");
+    if (token) setPage("guide-auth");
     setTutorialStep(-1);
-    setTutorialReplay(false);
-    setPage("dashboard");
   }
 
-  if (tutorialStep >= 0 && (!token || tutorialReplay)) {
-    return <TutorialGuide tutorialStep={tutorialStep} onClose={closeTutorial} onSelectStep={setTutorialStep} />;
+  if (tutorialStep >= 0) {
+    return <TutorialGuide onClose={closeTutorial} />;
   }
 
 
-  if (!token) {
+  if (!token || page === "guide-auth") {
     return (
       <AuthPage
+        onReturn={token ? () => {
+          setEmail("");
+          setPassword("");
+          setName("");
+          setError("");
+          setPage("dashboard");
+        } : undefined}
         authMode={authMode}
         onAuthModeChange={(mode) => { setAuthMode(mode); setEmail(""); setPassword(""); }}
         name={name}
@@ -537,7 +584,8 @@ function App() {
   }
 
   return (
-    <div className={`app ${savedSettings.theme} ${sidebarOpen ? "sidebar-open" : ""}`}>
+    <div className={`app ${sidebarOpen ? "sidebar-open" : ""}`}>
+      {deletion && <DeleteDialog action={deletion} onDismiss={() => setDeletion(null)} />}
       <AppSidebar
         page={page}
         user={user}
@@ -551,19 +599,23 @@ function App() {
         onOpenDetail={openDetail}
         onCreateDocument={() => { setError(""); resetDocumentForm(); setPage("create"); }}
         onOpenTrash={() => { setError(""); setSuccessMessage(""); setPage("trash"); }}
-        onOpenSettings={() => { setError(""); setPage("settings"); }}
+        onOpenSettings={() => { setSettings(savedSettings); setError(""); setPage("settings"); }}
       />
 
       <main className="workspace">
         {page !== "create" && error && <p className="app-feedback error" role="alert">{error}</p>}
-        {page !== "create" && successMessage && <p className="app-feedback success" role="status">{successMessage}</p>}
+        {page !== "create" && successMessage && <div className="save-toast">
+          <span role="status">{successMessage}</span>
+          <button type="button" aria-label="알림 닫기" onClick={() => setSuccessMessage("")}>×</button>
+        </div>}
         {page === "settings" && (
           <SettingsPage
             settings={settings}
+            saved={savedSettings}
             onSettingsChange={setSettings}
             isSaving={isSavingSettings}
             onSave={handleSaveSettings}
-            onReplayGuide={() => { setTutorialReplay(true); setTutorialStep(0); }}
+            onReplayGuide={() => { setTutorialStep(0); }}
             onLogout={handleLogout}
           />
         )}
@@ -587,10 +639,11 @@ function App() {
           />
         )}
 
-        {page === "tasks" && <AllTasksPage documents={documents} onToggleTask={toggleTask} />}
+        {page === "tasks" && <AllTasksPage onFocusChange={changeTaskFocus} documents={documents} onToggleTask={toggleTask} />}
 
         {page === "dashboard" && (
           <DashboardPage
+            onToggleTask={toggleTask}
             user={user}
             documents={documents}
             allTasks={allTasks}
@@ -612,6 +665,10 @@ function App() {
             documentFilter={documentFilter}
             onDocumentFilterChange={setDocumentFilter}
             documents={documents}
+            onPriority={async (id, priority) => {
+              const updated = await updateDocument(token, id, { priority });
+              setDocuments(items => items.map(d => d.id === id ? {...d, priority: updated.priority} : d));
+            }}
             filteredDocuments={filteredDocuments}
             selectedId={selectedId}
             onSelectDocument={openDetail}
@@ -631,6 +688,13 @@ function App() {
 
         {page === "detail" && selectedDocument && (
           <DocumentDetailPage
+            key={selectedDocument.id}
+            analyze={length => analyzeDocumentText(token, selectedDocument.content, length)}
+            defaultLength={savedSettings.summaryLength}
+            applyAnalysis={async (analysisId, deadline, priority) => {
+              const updated = await updateDocument(token, selectedDocument.id, { analysisId, deadline, priority });
+              setDocuments(items => items.map(item => item.id === updated.id ? updated : item));
+            }}
             document={selectedDocument}
             notifyUrgent={savedSettings.notifyUrgent}
             isEditing={isEditingDocument}
@@ -638,8 +702,9 @@ function App() {
             onDocumentEditChange={(field, value) => setDocumentEdit((current) => ({ ...current, [field]: value }))}
             onBack={backToList}
             onToggleEdit={() => {
+              setSuccessMessage("");
               if (!isEditingDocument) {
-                setDocumentEdit({ title: selectedDocument.title, dday: String(selectedDocument.dday) });
+                setDocumentEdit({ title: selectedDocument.title, deadline: selectedDocument.deadline });
               }
               setIsEditingDocument((value) => !value);
             }}
@@ -654,7 +719,16 @@ function App() {
           />
         )}
       </main>
-
+      {!["trash", "settings"].includes(page) && <FloatingChat page={page}
+        askAll={(question, history) => askWorkspace(token, page, question, history)}
+        documents={documents} currentId={page === "detail" ? selectedDocument?.id : null}
+        ask={(id, question, history) => askDocument(token, id, question, history)}
+        save={async (id, title) => {
+          const task = await addTaskApi(token, id, { title });
+          setDocuments(items => items.map(item => item.id === id
+            ? { ...item, tasks: [...item.tasks, task] } : item));
+        }}
+      />}
     </div>
   );
 }

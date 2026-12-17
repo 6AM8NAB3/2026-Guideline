@@ -1,0 +1,28 @@
+.app .save-toast {
+  position:fixed; z-index:100; bottom:calc(24px + env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:14px;
+  width:max-content; max-width:min(440px,calc(100vw - 32px)); box-sizing:border-box;
+  border-radius:12px; padding:10px 12px 10px 18px; background:#343936; color:white;
+  font-size:14px; line-height:1.55; word-break:keep-all; box-shadow:0 6px 24px #151d1921;
+}
+.app .save-toast button {background:transparent;color:inherit;border:none;width:32px;height:32px;padding:0;font-size:21px;cursor:pointer}
+.app .delete-dialog {
+  position:fixed; inset:0; margin:auto; padding:0; background:white; color:#2a302c;
+  width:min(390px,calc(100vw - 32px)); border:0; border-radius:18px; box-shadow:0 20px 70px #18231b30;
+}
+.delete-dialog::backdrop {background:rgba(24,30,27,.36); backdrop-filter:blur(3px)}
+.app .delete-dialog > div {padding:26px}
+.app .delete-dialog h2 {font-size:21px; margin:0; line-height:1.4; letter-spacing:-.04em}
+.app .delete-dialog p {font-size:14px;line-height:1.55; margin:8px 0 0;color:#626964;overflow-wrap:anywhere}
+.app .delete-dialog #delete-target {margin-top:18px;padding:12px 14px;background:#f4f5f3;border-radius:9px;color:#343936;font-weight:600;max-height:24vh;overflow:auto}
+.app .delete-dialog footer {display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.app .delete-dialog button {font:inherit;font-size:14px;font-weight:600;border:1px solid #dde1dc;background:white;color:#444b46;cursor:pointer;border-radius:9px;padding:0 17px;min-height:44px;width:auto}
+.app .delete-dialog .move {color:white;background:#353a37;border-color:transparent}
+.app .delete-dialog .danger {color:white;background:#ac403a;border-color:transparent}
+.app .delete-dialog button:hover {filter:brightness(.94)}
+.app .delete-dialog button:disabled {opacity:.6;cursor:wait}
+@media(max-width:620px){.app .save-toast{bottom:calc(98px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:no-preference){
+  .delete-dialog[open] {animation:dialog-enter .17s ease-out}
+  @keyframes dialog-enter {from{opacity:0;transform:translateY(6px)}}
+}

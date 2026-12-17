@@ -1,63 +1,110 @@
-// 서비스의 문서 등록부터 할 일 관리까지 단계별 사용 가이드를 보여줌
-function TutorialGuide({ tutorialStep, onClose, onSelectStep }) {
-  const steps = [
-    { title: "문서 등록", text: "안내문이나 수업 자료를 추가해 핵심 내용을 정리할 준비를 합니다.", detail: "파일 또는 원문 추가", hint: "파일은 PDF, DOCX, TXT 형식을 지원합니다.", sampleTitle: "새 문서 등록", sampleDescription: "파일을 선택하거나 원문을 직접 입력하세요.", sampleLines: ["여름방학 특강 신청 안내.pdf", "PDF · 2.4 MB"], chip: "PDF · DOCX · TXT", action: "문서 선택" },
-    { title: "요약 확인", text: "긴 자료를 핵심 요약과 키워드로 빠르게 훑어봅니다.", detail: "요약과 키워드 확인", hint: "핵심 내용은 문서 상세에서 다시 확인할 수 있습니다.", sampleTitle: "여름방학 특강 신청 안내", sampleDescription: "신청 기간과 준비물을 확인하세요.", sampleLines: ["특강 신청 기간을 확인하고 신청서를 제출합니다.", "준비물과 제출 방법을 미리 확인하세요."], chip: "신청 · 방학 · 준비물", action: "상세 내용 보기" },
-    { title: "할 일 관리", text: "문서에서 챙겨야 할 항목을 할 일로 관리하고 완료 상태를 표시합니다.", detail: "할 일과 기한 관리", hint: "대시보드에서 남은 일을 한눈에 확인할 수 있습니다.", sampleTitle: "추출된 할 일", sampleDescription: "문서에서 챙겨야 할 항목", sampleLines: ["특강 신청서 제출", "준비물 확인"], chip: "마감일 2026.09.03", action: "할 일 확인" },
-  ];
-  const activeStep = steps[tutorialStep];
+import { useLayoutEffect, useRef, useState } from "react";
+import "./welcome.css";
 
-  return (
-    <main className="tutorial-backdrop" aria-labelledby="tutorial-title">
-      <section className="tutorial-page">
-        <header className="tutorial-header"><strong>요약바다</strong></header>
-        <section className="tutorial-hero" aria-label="요약바다 사용 가이드">
-          <div className="tutorial-hero-copy">
-            <span className="tutorial-eyebrow">YOYAKBADA · QUICK START</span>
-            <h1 id="tutorial-title">문서 정리의 시작부터 완료까지</h1>
-            <p>세 단계만 따라오면 자료를 요약하고 해야 할 일까지 한곳에서 관리할 수 있어요.</p>
-          </div>
-          <div className="tutorial-hero-progress">
-            <strong>시작 가이드</strong><span>0{tutorialStep + 1} / 03 단계</span>
-            <div className="tutorial-progress-track"><i style={{ width: `${((tutorialStep + 1) / steps.length) * 100}%` }} /></div>
-          </div>
-        </section>
-        <section className="tutorial-walkthrough">
-          <div className="tutorial-step-column">
-            <div className="tutorial-step-nav" role="tablist" aria-label="가이드 단계">
-              {steps.map((step, index) => (
-                <button key={step.title} type="button" role="tab" aria-selected={index === tutorialStep} aria-current={index === tutorialStep ? "step" : undefined} className={index === tutorialStep ? "active" : ""} onClick={() => onSelectStep(index)}>
-                  <span className="tutorial-step-number">0{index + 1}</span>
-                  <span className="tutorial-step-copy"><strong>{step.title}</strong><small>{step.detail}</small></span>
-                  <span className="tutorial-step-arrow">{index === tutorialStep ? "›" : ""}</span>
-                </button>
-              ))}
-            </div>
-            <article key={activeStep.title} className="tutorial-active-step" role="tabpanel">
-              <strong>{activeStep.title} · 시작 팁</strong><p>{activeStep.hint}</p>
-            </article>
-          </div>
-          <div className="tutorial-live-preview" aria-label={`${activeStep.title} 기능 미리보기`}>
-            <div className="tutorial-preview-top"><strong>{activeStep.title} 미리보기</strong><span>STEP 0{tutorialStep + 1} / 03</span></div>
-            <article key={activeStep.title} className="tutorial-preview-card">
-              <span className="tutorial-preview-label">{activeStep.sampleTitle}</span>
-              <p className="tutorial-preview-description">{activeStep.sampleDescription}</p>
-              {tutorialStep === 0 ? (
-                <><div className="tutorial-preview-drop"><strong>파일을 추가해 시작하기</strong><span>또는 원문 내용을 붙여 넣으세요</span></div><div className="tutorial-preview-file"><span>{activeStep.sampleLines[0]}</span><small>{activeStep.sampleLines[1]}</small></div></>
-              ) : tutorialStep === 1 ? (
-                activeStep.sampleLines.map((line, index) => <div className={`tutorial-preview-summary summary-${index + 1}`} key={line}>{line}</div>)
-              ) : activeStep.sampleLines.map((line, index) => (
-                <div className="tutorial-preview-task" key={line}><i /><span>{line}</span><small>{index === 0 ? "09.03" : "기한 없음"}</small></div>
-              ))}
-              <footer className="tutorial-preview-card-footer"><span>{activeStep.chip}</span><strong>{activeStep.action}</strong></footer>
-            </article>
-            <footer className="tutorial-preview-bottom"><span>{activeStep.text}</span></footer>
-          </div>
-        </section>
-        <footer className="tutorial-footer"><span>모든 단계를 확인했다면 계정을 만들고 문서를 관리해 보세요.</span><button className="tutorial-next" onClick={onClose}>로그인 · 회원가입으로 계속 →</button></footer>
-      </section>
-    </main>
-  );
+const steps = [
+  ["문서 등록", "이 공지,|언제까지였더라?", "파일을 올리거나 공지를 붙여 넣어 보세요. 요약바다가 마감일과 챙길 일을 찾아드려요."],
+  ["핵심 요약", "핵심은 그대로,|기본은 세 줄이에요.", "예시의 숫자를 눌러 요약이 어떻게 달라지는지 살펴보세요. 실제 공지는 3~10줄 중 선택할 수 있어요."],
+  ["할 일 관리", "서명은 받았고,|이제 뭐가 남았죠?", "첫 번째 할 일을 체크해 보세요. 요약을 짧게 읽어도 원문에서 찾은 할 일은 그대로 남아요."],
+  ["문서 AI", "헷갈리는 건|바로 물어보세요.", "문서를 열고 오른쪽 아래 웃는 얼굴을 누르면 문서 내용을 바탕으로 답해 드려요."],
+];
+const examples = {
+  3: ["웹 개발에 관심 있는 학생을 위한 여름방학 소프트웨어 특강입니다.", "보호자 서명을 받은 신청서를 금요일 오후 5시까지 제출합니다.", "첫 수업에는 개인 노트북을 지참합니다."],
+  4: ["여름방학에 소프트웨어 특강이 열립니다.", "웹 개발에 관심 있는 학생이 대상입니다.", "보호자 서명을 받은 신청서를 금요일 오후 5시까지 제출합니다.", "첫 수업에는 개인 노트북을 지참합니다."],
+  5: ["여름방학에 소프트웨어 특강이 열립니다.", "웹 개발에 관심 있는 학생이 대상입니다.", "신청서에는 보호자 서명이 필요합니다.", "금요일 오후 5시까지 신청서를 제출합니다.", "첫 수업에는 개인 노트북을 지참합니다."],
+};
+const tasks = ["보호자 서명 받기", "특강 신청서 제출하기", "노트북 챙기기"];
+
+function Sample({step}) {
+  const [count,setCount] = useState(3);
+  const [done,setDone] = useState([]);
+  const [asked,setAsked] = useState(false);
+  if (!step) return <article className="notice-example">
+    <div className="paper-meta">가정통신문 <span>여름 특강 신청 안내.pdf</span></div>
+    <h2>여름방학 소프트웨어 특강 신청 안내</h2>
+    <p>여름방학 동안 웹 개발에 관심 있는 학생을 대상으로 소프트웨어 특강을 운영합니다.</p>
+    <p>참가를 원하는 학생은 <mark>보호자 서명</mark>을 받은 신청서를 <mark>금요일 오후 5시까지</mark> 제출해 주세요.</p>
+    <p>첫 수업에는 <mark>개인 노트북</mark>을 가져오시기 바랍니다.</p>
+  </article>;
+  return <div className="sea-sample">
+    <div className="sea-meta">예시 문서 <span>여름 특강 신청 안내</span></div>
+    {step === 1 && <>
+      <h2>핵심 요약</h2>
+      <div className="sea-options">{[3,4,5].map(n => <button key={n} aria-pressed={count===n} onClick={()=>setCount(n)}>{n}줄</button>)}</div>
+      <div key={count} className="sea-enter">{examples[count].map(line=><p key={line}>{line}</p>)}</div>
+    </>}
+    {step === 2 && <>
+      <h2>남은 할 일 <em aria-live="polite">{3-done.length}개</em></h2>
+      <div className="sea-track"><i style={{width:done.length/3*100+"%"}}/></div>
+      {tasks.map(t=><label key={t}><input type="checkbox" checked={done.includes(t)} onChange={()=>setDone(done.includes(t)?done.filter(v=>v!==t):[...done,t])}/><span>{t}</span></label>)}
+    </>}
+    {step === 3 && <>
+      <h2>요약바다 AI</h2>
+      <button className="sea-query" onClick={()=>setAsked(true)}>신청 전에 뭘 준비해야 해? ↗</button>
+      <div aria-live="polite">{asked ? <p className="sea-enter">먼저 보호자 서명을 받으세요. 서명한 신청서는 금요일 오후 5시까지 제출하면 돼요.</p> : <p>위 질문을 눌러 답변을 확인해 보세요.</p>}</div>
+    </>}
+  </div>;
 }
 
-export default TutorialGuide;
+export default function TutorialGuide({ onClose }) {
+  const viewport = useRef(null);
+  useLayoutEffect(() => {
+    const root = viewport.current;
+    const clamp = n => Math.min(1, Math.max(0, n));
+    const elements = root.querySelectorAll(".sea-part, .sea-stage, .sea-sample, footer");
+    let frame;
+    function update() {
+      const height = root.clientHeight;
+      const trigger = root.getBoundingClientRect().top + height * .86;
+      const positions = Array.from(elements, el => el.getBoundingClientRect().top);
+      elements.forEach((el, i) => {
+        if (positions[i] <= trigger) el.classList.add("in-view");
+        else if (positions[i] > trigger + height * .16) el.classList.remove("in-view");
+      });
+      root.style.setProperty("--ink", clamp(root.scrollTop / (height*.12))*100+"%");
+      root.style.setProperty("--ink2", clamp((root.scrollTop/height-.04)/.12)*100+"%");
+      root.style.setProperty("--read", clamp(root.scrollTop / Math.max(1,root.scrollHeight-height)));
+    }
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(root);
+    root.querySelectorAll("section").forEach(section => observer.observe(section));
+    root.addEventListener("scroll",schedule,{passive:true});
+    update();
+    return () => {
+      root.removeEventListener("scroll",schedule);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  },[]);
+
+  return <main className="sea" ref={viewport} tabIndex={0} aria-label="요약바다 사용 가이드">
+    <header>
+      <div><strong><svg aria-hidden="true" width="32" height="23" viewBox="0 0 32 23"><path d="M2 8 Q8 1 16 7 T30 5 M2 17 Q8 10 16 16 T30 14" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/></svg>요약바다</strong></div>
+    </header>
+    <div className="sea-intro">
+      <h1>긴 공지는 짧게, <span>할 일은 한눈에.</span></h1>
+      <p>공지 한 장을 올리면 요약바다가 마감일과 준비물을 찾아 체크리스트로 정리해 드려요.</p>
+    </div>
+    {steps.map(([name,title,body],i)=>
+      <section key={name} aria-label={name}>
+        <div className="sea-part">
+          <div className="sea-chapter">0{i+1} · {name}</div>
+          <h2 className="chapter-title">{title.split("|")[0]}<br/>{title.split("|")[1]}</h2>
+          <p>{body}</p>
+        </div>
+        <div className="sea-stage">
+          {i===0 && <svg className="paperclip" aria-hidden="true" viewBox="0 0 34 72"><path d="M29 30V15C29-1 5-1 5 15v42c0 15 18 15 18 0V21c0-9-11-9-11 0v29" stroke="currentColor" fill="none" strokeWidth="4" strokeLinecap="round"/></svg>}
+          <Sample step={i}/>
+        </div>
+        {i === steps.length - 1 && (
+          <footer>
+            <button onClick={() => onClose("login")}>로그인</button>
+            <button onClick={() => onClose("register")}>회원가입 →</button>
+          </footer>
+        )}
+      </section>)}
+  </main>;
+}
