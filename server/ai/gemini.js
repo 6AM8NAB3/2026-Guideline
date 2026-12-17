@@ -173,14 +173,20 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
     !/(오류|잘못 입력|오기재|수정할 경우|수정 시).*(재출력|다시 출력|재제출)/.test(task.sourceExcerpt + " " + task.title)
   ).map(task => ({ ...task, title: asAction(task.title) }));
   const compact = text => text.toLowerCase().replace(/\s+/g, "");
-  const recovered = recoverTasks(content, analysis.tasks.length > 0);
+  // 이미 할 일이 있으면 원문에서 빠진 준비·지참 항목만 보완한다.
+  const recovered = recoverTasks(
+    content,
+    analysis.tasks.length > 0,
+  );
   for (const task of recovered) {
     if (analysis.tasks.length >= 3) break;
     const subject = compact(task.title).replace(/(?:준비|지참)하기$/, "")
       .replace(/[을를은는]?[a-z0-9]+형식으로$/, "").replace(/[을를은는]$/, "");
+    // 제목이 달라도 같은 준비물이 기존 근거에 포함되면 중복으로 본다.
     const duplicate = analysis.tasks.some(existing =>
       compact(existing.title) === compact(task.title) ||
-      (subject.length >= 2 && /준비|지참|챙기|가져오/.test(existing.title) &&
+      (subject.length >= 2 &&
+        /준비|지참|챙기|가져오/.test(existing.title) &&
         compact(existing.title + " " + existing.sourceExcerpt).includes(subject)));
     if (!duplicate) analysis.tasks.push(task);
   }
@@ -205,12 +211,21 @@ async function generate(content, lines, instruction, fetchImpl, autoPriority = f
       }),
     });
     response = await request();
-    const delays = signal ? (lines === null ? [500] : [500, 1500]) : [1000, 3000];
+    // 문서 분석은 할 일 추출을 한 번, 요약을 두 번까지 재시도한다.
+    // 별도 시간 제한 신호가 없는 채팅은 기존 대기 간격을 유지한다.
+    const delays = signal
+      ? (lines === null ? [500] : [500, 1500])
+      : [1000, 3000];
     for (const delay of delays) {
       if (![500, 502, 503, 504].includes(response.status)) break;
       console.warn("Gemini retry", response.status);
       await response.body?.cancel();
-      await wait(delay + Math.random() * 200, undefined, { signal });
+      // 동시 요청이 한꺼번에 재시도되지 않도록 대기 시간을 분산한다.
+      await wait(
+        delay + Math.random() * 200,
+        undefined,
+        { signal },
+      );
       response = await request();
     }
     data = await response.json().catch(() => ({}));
