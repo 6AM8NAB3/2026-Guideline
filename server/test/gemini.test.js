@@ -65,7 +65,7 @@ test("preview ids are private to their owner and expire", () => {
   assert.throws(() => store.acquire(preview.analysisId, 7), (error) => error.code === "ANALYSIS_EXPIRED");
 });
 
-test("one-line summary does not limit original document tasks", async () => {
+test("three sentences do not limit original document tasks", async () => {
   const content = "원서를 제출하세요. 사진을 첨부하세요. 잘못 입력한 경우 재출력하세요.";
   const result = await analyzeWithGemini(content, "3줄", {
     fetchImpl: async (_, options) => {
@@ -75,11 +75,11 @@ test("one-line summary does not limit original document tasks", async () => {
       if (isTask) assert.doesNotMatch(req.systemInstruction.parts[0].text, /정확히 1개/);
       const payload = isTask ? { tasks: content.split(". ").map(title => ({
         title, sourceExcerpt: title, dueDate: null,
-      })) } : { summary: ["원서를 제출하세요."], keywords: ["원서"] };
+      })) } : { summary: ["원서를 제출하세요.", "사진이 필요합니다.", "오기재 시 재출력이 필요합니다."], keywords: ["원서"] };
       return geminiResponse({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(payload) }] } }] });
     },
   });
-  assert.equal(result.summary, "원서를 제출해야 합니다.");
+  assert.equal(result.summary.split("\n").length, 3);
   assert.deepEqual(result.tasks.map(t => t.title), ["원서를 제출하기", "사진을 첨부하기"]);
 });
 
@@ -107,16 +107,16 @@ test("recover explicit checklist actions without padding a short notice", async 
 test("keep prose and cap generated tasks", async () => {
   const summary = "지원자는 금요일까지 원서를 제출해야 합니다.";
   const tasks = Array.from({length:8}, (_, i) => ({title:i+"번 신청하기", dueDate:null, sourceExcerpt:null}));
-  const text = JSON.stringify({summary:[summary],keywords:["원서"],tasks});
+  const text = JSON.stringify({summary:[summary,"제출 대상은 지원자입니다.","마감은 금요일입니다."],keywords:["원서"],tasks});
   const result = await analyzeWithGemini(summary,"3줄",{
     fetchImpl:async () => geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]}),
   });
-  assert.equal(result.summary,summary);
+  assert.equal(result.summary.split("\n")[0],summary);
   assert.equal(result.tasks.length,5);
 });
 
 test("recover checklist questions when Gemini returns no actions", async () => {
-  const text = JSON.stringify({summary:["원서를 제출합니다."],keywords:["원서"],tasks:[]});
+  const text = JSON.stringify({summary:["원서를 제출합니다.","단면으로 출력합니다.","서명을 확인합니다."],keywords:["원서"],tasks:[]});
   const content = "제출 체크리스트\n입학원서 1부를 단면 출력했는가?\n서명을 확인했는가?\n오류 시 재출력했는가?\n2. 추가서류\n등본을 제출했는가?";
   const result = await analyzeWithGemini(content, "3줄", {
     fetchImpl: async () => geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]}),
@@ -141,17 +141,22 @@ test("workspace chat compares documents without sending original files", async (
   }
 });
 
-test("default three lines and shorter layouts preserve all extracted facts", async () => {
-  const summary = ["대상은 신입생입니다.", "금요일까지 신청합니다.", "행정실에 제출합니다.", "서명이 필요합니다."];
-  const text = JSON.stringify({summary, keywords:["신청"], tasks:[]});
-  const options = {fetchImpl:async()=>geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]})};
+test("3~10줄 선택에 따라 요청과 출력의 문장 수가 일치한다", async () => {
+  const facts = Array.from({length:10}, (_,i) => `수업 장소는 ${i+1}관입니다.`);
   for (const length of ["1줄","2줄"]) {
-    await assert.rejects(analyzeWithGemini("원문", length, options), /요약 길이 설정/);
+    await assert.rejects(analyzeWithGemini("원문", length), /요약 길이 설정/);
   }
-  for (const length of [undefined,"3줄","4줄","5줄","10줄"]) {
-    const result = await analyzeWithGemini(summary.join(" "),length,options);
-    assert.equal(result.summary.split("\n").length, Math.min(parseInt(length??"3줄"),summary.length));
-    assert.equal(result.summary.replaceAll("\n"," "),summary.join(" "));
+  for (const length of [undefined, ...facts.slice(2).map((_,i) => (i+3)+"줄")]) {
+    const count = parseInt(length ?? "3줄");
+    const result = await analyzeWithGemini(facts.join(" "),length,{
+      fetchImpl:async(_, options) => {
+        const schema = JSON.parse(options.body).generationConfig.responseSchema.properties.summary;
+        if (schema) assert.deepEqual([schema.minItems,schema.maxItems],[count,count]);
+        const text = JSON.stringify({summary:facts,keywords:["수업"],tasks:[]});
+        return geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
+      }
+    });
+    assert.deepEqual(result.summary.split("\n"),facts.slice(0,count));
   }
 });
 
@@ -207,7 +212,7 @@ test("원문 근거는 PDF 공백 차이를 허용하고 중복과 없는 문장
 test("제출 외에 독립적인 PDF 준비를 보완하고, 선택·주최 측 업무와 중복은 제외한다",async()=>{
   const content="신청서와 보호자 동의서를 제출해야 합니다. 발표 자료는 PDF 형식으로 준비합니다. 학교에서 간식을 준비합니다. 개인 물병은 선택 지참입니다.";
   const tasks=[{title:"신청서와 보호자 동의서 제출하기",dueDate:null,sourceExcerpt:"신청서와 보호자 동의서를 제출해야 합니다."}];
-  const fake=async()=>geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({tasks,summary:["신청 안내입니다."],keywords:["신청"]})}]}}]});
+  const fake=async()=>geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({tasks,summary:["신청 안내입니다.","보호자 동의서가 필요합니다.","발표 자료는 PDF로 준비합니다."],keywords:["신청"]})}]}}]});
   for(const length of ["3줄","10줄"]){
     const result=await analyzeWithGemini(content,length,{fetchImpl:fake});
     assert.deepEqual(result.tasks.map(t=>t.title),[tasks[0].title,"발표 자료 PDF 형식으로 준비하기"]);
@@ -278,4 +283,18 @@ test("요약 시간 초과 시 원문 발췌와 완료된 할 일을 함께 제�
   assert.equal(result.model, "extractive");
   assert.equal(result.summary, "신청 마감 12월 23일\n신청서 제출\n준비물 노트북");
   assert.match(result.tasks[0].title, /신청서/);
+});
+
+test("3줄은 날짜와 소수점을 보존하며 한 줄에 한 문장만 반환한다", async () => {
+  const result = await analyzeWithGemini("캠프 공지", "3줄", {
+    fetchImpl: async (_, options) => {
+      const schema = JSON.parse(options.body).generationConfig.responseSchema.properties.summary;
+      if (schema) assert.deepEqual([schema.minItems, schema.maxItems], [3,3]);
+      const text = JSON.stringify({...sampleAnalysis, summary: [
+        "마감은 2026.12.21입니다. 비용은 1.5만원입니다.", "학생증이 필요합니다.", "추가 문장입니다."
+      ]});
+      return geminiResponse({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
+    },
+  });
+  assert.equal(result.summary,"마감은 2026.12.21입니다.\n비용은 1.5만원입니다.\n학생증이 필요합니다.");
 });

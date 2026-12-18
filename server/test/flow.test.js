@@ -16,7 +16,7 @@ test("가입·로그인, 공지 저장, 할 일 수정, 휴지통 복구 및 계
   t.after(()=>{server.close();db.close(()=>rmSync(dir,{recursive:true,force:true}));});
   if(!server.listening)await once(server,"listening");
   const send=globalThis.fetch;
-  t.mock.method(globalThis,"fetch",async()=>Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({summary:["신청서를 제출합니다."],keywords:["신청서"],tasks:[],priority:"높음",priorityReason:"필수입니다."})}]}}]}));
+  t.mock.method(globalThis,"fetch",async()=>Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify({summary:["신청서를 제출합니다.","대상은 전교생입니다.","제출은 필수입니다."],keywords:["신청서"],tasks:[],priority:"높음",priorityReason:"필수입니다."})}]}}]}));
   let token="";
   async function request(method,path,body,status=200){
     const headers={};

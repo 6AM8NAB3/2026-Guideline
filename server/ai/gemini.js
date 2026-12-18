@@ -46,7 +46,7 @@ function responseSchema(lines, autoPriority) {
         priorityReason: {type:"STRING"},
       } : {}),
       deadline: { type: "STRING", nullable: true },
-      summary: { type: "ARRAY", minItems: 1, maxItems: lines, items: { type: "STRING" } },
+      summary: { type: "ARRAY", minItems: lines, maxItems: lines, items: { type: "STRING" } },
       keywords: { type: "ARRAY", minItems: 1, maxItems: 5, items: { type: "STRING" } },
     } : {
       tasks: {
@@ -157,6 +157,7 @@ export async function analyzeWithGemini(content, summaryLength = "3줄", { fetch
 오늘은 ${new Date(Date.now()+32400000).toISOString().slice(0,10)}입니다. 독자에게 필수인지, 미이행 시 불이익, 실제 제출 기한을 종합해 priority를 정하세요.
 높음은 필수 제출이나 누락 시 불이익이 큰 공지, 보통은 신청·준비 등 행동이 필요한 일반 공지, 낮음은 단순 참고 안내입니다. 발행일과 행사일을 마감일로 간주하지 마세요. priorityReason에는 근거를 원문에 기반해 60자 이내 한 문장으로 설명하세요.` : "";
   const summaryPrompt = rules + priorityRule + `
+summary는 정확히 ${lines}개 항목입니다. 각 항목에는 마침표로 끝나는 짧은 한국어 문장 하나만 넣으세요. 번호와 줄바꿈 없이 전체 ${lines}문장에 핵심 정보와 기한을 담으세요. 원문이 짧으면 복합 문장을 나누되 사실을 지어내거나 반복하지 마세요.
 deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 작성하세요. 기간은 종료일을 사용합니다. 행사일, 발급일, 성적 기준일은 제외하고 연월일이 명시되지 않거나 대표 기한이 불명확하면 null입니다.
 원문 전체에서 독자가 알아야 할 정보를 중요도순으로 정리하세요. 대상, 신청과 제출 기한, 행사 일정, 장소, 제출처, 방법, 파일 형식, 필수 준비물과 대상별 조건이 빠지지 않았는지 대조하세요.
 관련된 조건은 같은 항목에 묶고 각 항목은 짧고 자연스러운 한국어 설명문으로 작성하세요. ‘~입니다.’, ‘~합니다.’로 끝내고 명령문, 번호 목록, 반복은 피하세요. 불필요하게 분량을 늘리지 마세요. 핵심 키워드는 1~5개입니다.`;
@@ -174,7 +175,7 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
   let isExcerpt = false;
   try {
     [overview, checklist] = await Promise.all([
-      generate(content, MAX_LINES, summaryPrompt, fetchImpl, autoPriority, budget(20000))
+      generate(content, lines, summaryPrompt, fetchImpl, autoPriority, budget(20000))
         .catch(error => {
           if (!["AI_TIMEOUT", "AI_BUSY"].includes(error.code)) throw error;
           isExcerpt = true;
@@ -189,12 +190,15 @@ deadline은 문서의 대표 신청·제출·접수 마감일을 YYYY-MM-DD로 �
     controller.abort();
   }
   const analysis = validateAnalysis({ ...overview, tasks: checklist?.tasks }, MAX_LINES, content);
-  const facts = [...new Set(analysis.summary.split("\n").map(line => line.trim().replace(/하기[.!]?$/, "해야 합니다.").replace(/하세요[.!]?$/, "해야 합니다.")))];
-  // 핵심 정보 추출 후 표시할 줄만 나눈다.
-  const size = Math.min(lines, facts.length);
-  analysis.summary = Array.from({length:size}, (_,i) => facts.slice(
-    Math.round(i*facts.length/size), Math.round((i+1)*facts.length/size)
-  ).join(" ")).join("\n");
+  // 날짜와 소수점은 유지하고, 한 항목에 여러 문장이 있으면 분리한다.
+  const sentences = analysis.summary
+    .replace(/^\s*(?:\d+[.)]|[-•])\s+/gm, "")
+    .split(/(?:\n+|(?<=[.!?。！？])\s+|(?<=다\.)(?=[가-힣]))/u)
+    .map(line => line.trim().replace(/하기[.!]?$/, "해야 합니다.").replace(/하세요[.!]?$/, "해야 합니다."))
+    .filter(Boolean);
+  // 원문에 없는 정보나 반복 문장으로 부족한 줄을 채우지 않는다.
+  analysis.summary = [...new Set(sentences)].slice(0, lines).join("\n");
+  if (!analysis.summary) throw invalidOutput();
   analysis.tasks = analysis.tasks.filter(task =>
     !/(오류|잘못 입력|오기재|수정할 경우|수정 시).*(재출력|다시 출력|재제출)/.test(task.sourceExcerpt + " " + task.title)
   ).map(task => ({ ...task, title: asAction(task.title) }));
