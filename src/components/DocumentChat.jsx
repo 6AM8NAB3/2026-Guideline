@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
 const modes = {
-  empty: ["시작하기", "어떤 게 궁금하세요? 편하게 물어보세요!", "첫 문서는 어떻게 등록해?", "요약 길이는 어떻게 바꿔?", "할 일은 어떻게 등록해?"],
+  dashboardEmpty: ["대시보드", "대시보드에서 무엇을 확인할 수 있을까요?", "첫 공지는 어떻게 등록해?", "마감 임박 기준은 뭐야?", "완료율은 어떻게 계산해?"],
+  listEmpty: ["문서 목록", "문서를 정리하는 방법을 알려드릴게요.", "문서 목록에 공지를 추가하려면?", "중요도순으로 어떻게 정렬해?", "삭제한 문서를 복구하려면?"],
+  tasksEmpty: ["전체 할 일", "할 일을 관리하는 방법을 알아볼까요?", "첫 할 일을 어떻게 등록해?", "오늘 할 일은 어떻게 지정해?", "완료한 일은 어떻게 확인해?"],
+  createEmpty: ["새 문서 등록", "첫 문서 분석을 도와드릴게요.", "어떤 파일을 올릴 수 있어?", "요약 길이는 어떻게 바꿔?", "마감일이 없어도 저장할 수 있어?"],
+  detailEmpty: ["문서 상세", "문서 상세 기능을 알아볼까요?", "문서를 다시 요약하려면?", "문서 제목은 어떻게 수정해?", "할 일을 직접 추가하려면?"],
   dashboard: ["전체 공지", "어떤 공지를 먼저 확인할까요?", "가장 중요한 공지 3개와 이유는?", "이번 주 마감 일정 정리해 줘", "오늘 가장 먼저 할 일은?"],
   tasks: ["전체 할 일", "남은 일을 언제 처리할지 정해 볼까요?", "미완료 작업을 기한순으로 정리해 줘", "기한이 지난 일은?", "오늘 할 일과 나중에 할 일을 나눠 줘"],
   list: ["모든 문서 비교", "어떤 문서를 찾고 있나요?", "비슷한 공지끼리 묶어 줘", "제출 서류가 있는 문서는?", "문서별 핵심 내용을 한 줄씩 알려 줘"],
+  selectedList: ["선택한 문서", "선택한 공지에서 무엇을 찾을까요?", "이 공지는 누구를 위한 거야?", "신청 방법만 찾아 줘", "관련 링크와 문의처가 있어?"],
   detail: ["현재 문서", "이 문서에서 무엇을 찾아드릴까요?", "핵심만 3줄로 요약해 줘", "제출 조건과 기한은?", "빠진 할 일을 찾아 줘"],
   create: ["참고 문서", "저장된 참고 문서에서 무엇을 확인할까요?", "이 문서의 제목을 추천해 줘", "필수 준비물을 정리해 줘", "주의할 조건은?"],
 };
@@ -108,7 +113,7 @@ function DocumentChat({ ask, save, tasks, active, mode }) {
             e.preventDefault();
             send(draft);
           }
-        }} aria-label={mode === "empty" ? "AI에 질문하기" : "문서에 질문하기"} maxLength={1000} value={draft} disabled={!!busy}
+        }} aria-label={mode.endsWith("Empty") ? "AI에 질문하기" : "문서에 질문하기"} maxLength={1000} value={draft} disabled={!!busy}
         onChange={e => setDraft(e.target.value)} placeholder={greeting} />
       <button disabled={!!busy || !draft.trim()}>질문하기</button>
     </form>
@@ -120,13 +125,13 @@ import "./floating-chat.css";
 export default function FloatingChat({ documents, currentId, ask, save, page, askAll }) {
   const [help, setHelp] = useState(false);
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState({});
   const [visited, setVisited] = useState([]);
   const trigger = useRef(null);
   const panel = useRef(null);
-  const chosen = documents.some(d => d.id === selected) ? selected : null;
+  const chosen = documents.some(d => d.id === selected[page]) ? selected[page] : null;
   const id = currentId ?? (page === "list" ? chosen : page === "create" ? chosen ?? documents[0]?.id : null);
-  const mode = !documents.length ? "empty" : page === "list" && id ? "detail" : page;
+  const mode = !documents.length ? page + "Empty" : page === "list" && id ? "selectedList" : page;
   const session = page + "-" + (id ?? "all");
 
   function close() {
@@ -152,27 +157,28 @@ export default function FloatingChat({ documents, currentId, ask, save, page, as
           onKeyDown={e => {
             if (help && e.key === "Escape") { e.stopPropagation(); setHelp(false); }
           }}>?</button>
-        <div id="chat-info" hidden={!help}><small>질문할 때 {mode === "empty" ? "현재 질문" : id != null ? "선택한 문서 원문과 할 일" : mode === "tasks" ? "전체 문서 제목과 마감일, 중요도, 할 일" : "전체 문서 제목과 요약, 중요도, 기한, 할 일"} 및 최근 대화 6건을 Gemini에 보냅니다. 현재 날씨 조회 시에는 도시 좌표만 Open-Meteo에 보냅니다.</small></div>
+        <div id="chat-info" hidden={!help}><small>질문할 때 {mode.endsWith("Empty") ? "현재 질문" : id != null ? "선택한 문서 원문과 할 일" : mode === "tasks" ? "전체 문서 제목과 마감일, 중요도, 할 일" : "전체 문서 제목과 요약, 중요도, 기한, 할 일"} 및 최근 대화 6건을 Gemini에 보냅니다. 현재 날씨 조회 시에는 도시 좌표만 Open-Meteo에 보냅니다.</small></div>
         <button aria-label="채팅 닫기" onClick={close}>×</button>
       </div>
-      {!documents.length ? <div className="chat-session" key="empty">
-        <DocumentChat active={open} mode="empty" ask={(q,h) => askAll(q,h,"empty")} tasks={[]} />
+      {!documents.length ? <div className="chat-session" key={mode}>
+        <DocumentChat active={open} mode={mode} ask={(q,h) => askAll(q,h,"empty")} tasks={[]} />
       </div> : <>
         {["list","detail","create"].includes(page) && <select aria-label="질문할 문서" value={id ?? ""} disabled={page === "detail"}
           onChange={e => {
             setVisited(old => [...new Set([...old, id])]);
-            setSelected(Number(e.target.value) || null);
+            const nextId = Number(e.target.value) || null;
+            setSelected(old => ({ ...old, [page]: nextId }));
           }}>
           {page === "list" && <option value="">전체 문서 비교</option>}
           {documents.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
         </select>}
         {["dashboard","tasks","list"].map(scope =>
           <div className="chat-session" key={scope} hidden={scope !== page || !!id}>
-            <DocumentChat active={open && scope === page && !id} mode={scope} ask={askAll} tasks={[]} />
+            <DocumentChat active={open && scope === page && !id} mode={scope} ask={(q,h) => askAll(q,h,scope)} tasks={[]} />
           </div>)}
         {documents.filter(d => d.id === id || visited.includes(d.id)).map(d =>
           <div className="chat-session" key={d.id} hidden={id !== d.id}>
-            <DocumentChat active={open && id === d.id} mode={page === "create" ? "create" : "detail"} tasks={d.tasks}
+            <DocumentChat active={open && id === d.id} mode={page === "list" ? "selectedList" : page === "create" ? "create" : "detail"} tasks={d.tasks}
               ask={(q,h) => ask(d.id,q,h)} save={title => save(d.id,title)} />
           </div>)}
       </>}
